@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Git's first commit, eleven files from April 7, 2005. Read the source and make a commit with the original tools.">
+  <link rel="icon" href="../mark.png" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <title>git: the first commit · Old World Code</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main">
+      <a href="../#git">Old World Code</a>
+      <a href="https://github.com/old-world-code/git">Git source</a>
+    </nav>
+  </header>
+  <main class="shell" id="main">
+    <article>
+      <header class="hero">
+        <h1>git: the first commit</h1>
+        <p class="intro">On April 7, 2005, Linus Torvalds checked in eleven files. They build seven commands. You can stage a file, write a snapshot, and give that snapshot a parent.</p>
+        <ul class="links" role="list">
+          <li><a href="https://github.com/git/git/commit/e83c5163316f89bfbde7d9ab23ca2e25604af290">Original commit</a></li>
+          <li><a href="https://github.com/old-world-code/git">Buildable fork</a></li>
+          <li><a href="#build">Try it yourself</a></li>
+        </ul>
+      </header>
+      <div class="release-screens git-screens">
+        <figure>
+          <a href="../assets/git-first-ls.webp"><img src="../assets/git-first-ls.webp" width="1010" height="189" alt="Terminal output of ls in the first commit. Makefile, README, cache.h, cat-file.c, commit-tree.c, init-db.c, read-cache.c, read-tree.c, show-diff.c, update-cache.c, and write-tree.c."></a>
+          <figcaption>Everything in the original checkout fits in one <code>ls</code>.</figcaption>
+        </figure>
+        <figure>
+          <a href="../assets/git-first-log.webp"><img src="../assets/git-first-log.webp" width="1010" height="247" alt="Modern git log displays Linus Torvalds’s April 7, 2005 root commit e83c516, titled Initial revision of &quot;git&quot;, the information manager from hell."></a>
+          <figcaption>Modern Git shows the root commit with <code>git log --no-decorate -1 e83c516</code>. The 2005 tools had no log command.</figcaption>
+        </figure>
+      </div>
+      <section class="git-story" aria-label="Inside the first commit">
+        <div class="feature-heading">
+          <h2>What’s there</h2>
+          <div>
+            <p><code>init-db</code> makes <code>.dircache</code> and 256 object directories. <code>update-cache</code> stores blobs and updates the index. <code>write-tree</code> turns that index into a snapshot, and <code>commit-tree</code> takes the tree’s hash, optional parent hashes, and a message on standard input. It prints the new commit’s hash.</p>
+            <p><code>read-tree</code> lists the filenames, modes and hashes in a tree. <code>cat-file</code> writes an object’s contents to a temporary file and prints its type. For <code>show-diff</code>, Linus called the system’s <code>diff -u</code>.</p>
+            <p>Blobs, trees and commits are already there. This version compresses the objects with zlib and hashes the compressed bytes with SHA‑1. Modern Git hashes the uncompressed header and contents.</p>
+            <ul class="links" role="list">
+              <li><a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/Makefile#L4">The seven programs</a></li>
+              <li><a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/README#L19-L51">The object database</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="feature-heading">
+          <h2>What hasn’t arrived</h2>
+          <div>
+            <p>There’s no <code>git</code> executable yet. No <code>status</code>, <code>log</code>, <code>checkout</code>, <code>branch</code>, <code>clone</code>, <code>push</code>, or <code>pull</code>. There are no named refs, <code>HEAD</code>, tags, packfiles, or network protocol. To make the next commit, keep the previous hash and pass it back with <code>-p</code>.</p>
+            <p>Commits can already have more than one parent. Linus gave <code>commit-tree</code> sixteen parent slots and wondered whether several packages might someday be joined this way. Changing the order of the parents changes the hash.</p>
+            <ul class="links" role="list">
+              <li><a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/commit-tree.c#L93-L101">Sixteen parents</a></li>
+              <li><a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/commit-tree.c#L149-L158">Why their order matters</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="feature-heading">
+          <h2>Read the comments</h2>
+          <div>
+            <figure class="ken-note">
+              <blockquote>“GIT - the stupid content tracker”</blockquote>
+              <figcaption>The README gives the name a different meaning depending on Linus’s mood. When it works, “Angels sing, and a light suddenly fills the room.” <a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/README#L2-L13">README</a></figcaption>
+            </figure>
+            <figure class="ken-note">
+              <blockquote>“They are hidden, for chist sake.”</blockquote>
+              <figcaption>Try to add <code>.gitignore</code> and <code>update-cache</code> will ignore the filename itself. A dot at the start of any path component does it. <a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/update-cache.c#L190-L215">update-cache.c</a></figcaption>
+            </figure>
+            <figure class="ken-note">
+              <blockquote>“You don't exist. Go away!”</blockquote>
+              <figcaption><code>commit-tree</code> has a message ready if it can’t find you in the system’s user database. <a href="https://github.com/git/git/blob/e83c5163316f89bfbde7d9ab23ca2e25604af290/commit-tree.c#L128-L139">commit-tree.c</a></figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section class="release-build" aria-labelledby="build">
+        <h2 id="build">Make a commit</h2>
+        <p>On Linux, build with GNU Make, GCC, and the OpenSSL and zlib development libraries. The compatibility patch changes three files to build with current headers and libraries. <a href="https://github.com/old-world-code/git/commit/52d099513c36cae0f86aba3d1df50898323f1e90">Read the patch</a>.</p>
+        <p>Give the old executables a directory of their own.</p>
+        <pre><code>git clone https://github.com/old-world-code/git.git
+cd git
+make
+oldgit=$PWD
+cd "$(mktemp -d)"
+"$oldgit/init-db"
+printf 'hello, 2005\n' &gt; hello
+"$oldgit/update-cache" hello
+tree=$("$oldgit/write-tree")
+"$oldgit/read-tree" "$tree"
+commit=$(printf 'first snapshot\n' | "$oldgit/commit-tree" "$tree")
+printf '%s\n' "$commit"
+"$oldgit/cat-file" "$commit"</code></pre>
+        <p>Keep that commit hash. <code>cat-file</code> prints the name of the temporary file where you can read the commit itself.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell site-footer">
+    <a href="../#git">Back to Old World Code</a>
+    <a href="https://github.com/git/git/tree/e83c5163316f89bfbde7d9ab23ca2e25604af290">Read the original source</a>
+  </footer>
+</body>
+</html>

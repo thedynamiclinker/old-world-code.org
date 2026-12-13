@@ -27,6 +27,12 @@ with `make qemu`. Capture the boot to the `#` prompt and a filesystem read
 with `ls /` and `cat /README`. The original Finnish keymap types `/` with
 Shift+7 on a US keyboard. Reuse the boot screenshot in the banner.
 
+Keep the first Git banner at `#git` and the article at `/git/`. Capture
+`ls` and `git log --no-decorate -1 e83c516` in a clean checkout of the
+original commit in `old-world-code/git`. Reuse `assets/git-first-ls.webp`
+in the homepage banner and on The Dynamic Linker. Run the article's
+commands against the buildable fork in a scratch directory.
+
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
 Use the export for the Cloudflare Worker `old-world-code-site`. The export

@@ -64,6 +64,11 @@ h3 { font-size: clamp(1.65rem, 2.55vw, 2.7rem); }
 .release-banner img, .release-screens img { width: 100%; }
 .release-screens { display: grid; gap: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .release-screens a { display: block; }
+.release-screens.git-screens { grid-template-columns: minmax(0, 1fr); }
+.git-story { margin-top: clamp(2.5rem, 6vw, 4.5rem); border-top: 2px solid var(--accent); padding-top: 1.5rem; }
+.git-story .feature-heading + .feature-heading { margin-top: 1.5rem; }
+.git-story .ken-note + .ken-note { margin-top: 1rem; }
+.git-story blockquote { margin: 0; font-size: 1.1rem; }
 .release-build { margin-top: clamp(2rem, 5vw, 3rem); max-width: 44rem; }
 .release-build p { margin-block: .65rem; }
 .archive { margin-top: clamp(2.5rem, 6vw, 4rem); }
