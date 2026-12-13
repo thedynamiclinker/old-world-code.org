@@ -15,6 +15,18 @@ reproduce the banner's session. Keep the historical snapshots in the
 archive links. The Old World page at `old.thedynamiclinker.com` uses the
 same image URLs and points to `#ken`.
 
+Keep the Python 0.9.1 banner at `#python` and the two terminal sessions at
+`/python/`. Build `old-world-code/cpython` with `make`, run `./src/python`,
+and capture the live prompt. In one session enter `import os`, `import posix`,
+and `posix.getcwd`. In the other enter `x = 7`, `x**2`, and `x*x`. Reuse the
+squaring screenshot in the banner and on the Early Python page.
+
+Keep the Linux 0.01 banner at `#linux` and the console screenshots at
+`/linux-0.01/`. Build `old-world-code/linux-0.01` with `make` and boot it
+with `make qemu`. Capture the boot to the `#` prompt and a filesystem read
+with `ls /` and `cat /README`. The original Finnish keymap types `/` with
+Shift+7 on a US keyboard. Reuse the boot screenshot in the banner.
+
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
 Use the export for the Cloudflare Worker `old-world-code-site`. The export

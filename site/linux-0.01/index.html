@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Boot the Linux 0.01 kernel in QEMU and try the console in our fork.">
+  <link rel="icon" href="../mark.png" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <title>Linux 0.01 · Old World Code</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main">
+      <a href="../#linux">Old World Code</a>
+      <a href="https://github.com/old-world-code/linux-0.01">Linux 0.01 source</a>
+    </nav>
+  </header>
+  <main class="shell" id="main">
+    <header class="hero">
+      <h1>Linux 0.01</h1>
+      <p class="intro">Linus Torvalds’s 1991 kernel. Our fork boots it from a floppy image with a tiny shell and a Minix root filesystem.</p>
+    </header>
+    <div class="release-screens">
+      <figure>
+        <a href="../assets/linux-0.01-boot.webp"><img src="../assets/linux-0.01-boot.webp" width="890" height="384" alt="Linux 0.01 boots to a root shell on QEMU’s VGA console."></a>
+        <figcaption>From floppy boot to the <code>#</code> prompt with 8 MiB of RAM.</figcaption>
+      </figure>
+      <figure>
+        <a href="../assets/linux-0.01-files.webp"><img src="../assets/linux-0.01-files.webp" width="890" height="384" alt="The root shell runs ls /, then cat /README prints Linux 0.01."></a>
+        <figcaption>The kernel still uses its Finnish keymap. On a US keyboard, <kbd>Shift</kbd>+<kbd>7</kbd> types <code>/</code>.</figcaption>
+      </figure>
+    </div>
+    <section class="release-build" aria-labelledby="build">
+      <h2 id="build">Boot it yourself</h2>
+      <p>On x86-64 Linux, use GNU Make, GCC with 32-bit code generation, GNU binutils, Python 3, and QEMU.</p>
+      <pre><code>git clone https://github.com/old-world-code/linux-0.01.git
+cd linux-0.01
+make
+make qemu</code></pre>
+      <p>At the <code>#</code> prompt, try <code>help</code>, <code>ls /</code>, and <code>cat /README</code>.</p>
+    </section>
+  </main>
+  <footer class="shell site-footer">
+    <a href="../#linux">Back to Old World Code</a>
+    <a href="https://github.com/old-world-code/linux-0.01/tree/8331b82c1ac6ebe96db75d5853b4329b1502d5d3">Original Linux 0.01 source</a>
+  </footer>
+</body>
+</html>

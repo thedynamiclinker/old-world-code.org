@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Two terminal sessions from a working Python 0.9.1 interpreter, and how to build it yourself.">
+  <link rel="icon" href="../mark.png" type="image/png">
+  <link rel="stylesheet" href="../style.css">
+  <title>Early Python · Old World Code</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main">
+      <a href="../#python">Old World Code</a>
+      <a href="https://github.com/old-world-code/cpython">CPython source</a>
+    </nav>
+  </header>
+  <main class="shell" id="main">
+    <header class="hero">
+      <h1>Early Python</h1>
+      <p class="intro">Two terminal sessions with Python 0.9.1, released in 1991.</p>
+    </header>
+    <div class="release-screens">
+      <figure>
+        <a href="../assets/python-0.9.1-import.webp"><img src="../assets/python-0.9.1-import.webp" width="1192" height="457" alt="At the Python prompt, import os raises ‘undefined name: os’ and import posix succeeds."></a>
+        <figcaption><code>import os</code> gets you <code>undefined name: os</code>. <code>import posix</code> works.</figcaption>
+      </figure>
+      <figure>
+        <a href="../assets/python-0.9.1-square.webp"><img src="../assets/python-0.9.1-square.webp" width="1192" height="500" alt="After x = 7, x**2 raises a syntax error and x*x returns 49."></a>
+        <figcaption>Set <code>x = 7</code>. <code>x**2</code> trips the parser. <code>x*x</code> gets you <code>49</code>.</figcaption>
+      </figure>
+    </div>
+    <section class="release-build" aria-labelledby="build">
+      <h2 id="build">Try it yourself</h2>
+      <p>Build our fork with GNU Make and a C compiler.</p>
+      <pre><code>git clone https://github.com/old-world-code/cpython.git
+cd cpython
+make
+./src/python</code></pre>
+    </section>
+  </main>
+  <footer class="shell site-footer">
+    <a href="../#python">Back to Old World Code</a>
+    <a href="https://www.tuhs.org/Usenet/alt.sources/1991-February/001749.html">Original Usenet release</a>
+  </footer>
+</body>
+</html>
