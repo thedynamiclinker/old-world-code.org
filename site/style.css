@@ -44,7 +44,7 @@ h3 { font-size: clamp(1.65rem, 2.55vw, 2.7rem); }
 .links a, .ken-note a { color: var(--accent); }
 .terminal { margin-block: 1.25rem 0; }
 .terminal > a { display: block; }
-.unix { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+.rubberhose { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
 .unix-details { align-items: start; gap: 1.25rem 1.5rem; margin-top: 1.25rem; }
 .unix-console pre { margin: 0; padding: .85rem 1rem; overflow: auto; background: var(--accent); color: #fff; font-size: .875rem; }
 .ken-note { padding: clamp(1rem, 3vw, 2rem); border-left: 3px solid var(--accent); background: #fff; }

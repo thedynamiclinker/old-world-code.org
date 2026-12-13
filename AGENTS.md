@@ -6,10 +6,12 @@ The Danger image shows the running file manager with the checked-in
 with file previews enabled and the preview script disabled to recapture the
 plain text file.
 
-Feature Rubberhose and Unix v0. Link the runnable C and x86 ports under
+Feature Unix v0 first, followed by Rubberhose. Link the runnable C and x86 ports under
 `#unix` to `old-world-code/unix`. Keep `#ken` for the pinned PDP-7 source
-checkout and translation notes in `old-world-code/ken`. Use actual boot
-output for the Unix transcript. Keep the historical snapshots in the
+checkout and translation notes in `old-world-code/ken`. Use actual output
+from `bin/unix boot c` for the Unix transcript and the shared
+`assets/unix-v0-terminal.webp` banner. Log in as `ken` and run `ls` to
+reproduce the banner's session. Keep the historical snapshots in the
 archive links. The Old World page at `old.thedynamiclinker.com` uses the
 same image URLs and points to `#ken`.
 
