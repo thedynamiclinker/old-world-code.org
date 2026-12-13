@@ -35,19 +35,24 @@ h3 { font-size: clamp(1.65rem, 2.55vw, 2.7rem); }
 .intro { max-width: 52ch; margin-top: 1.2rem; font-size: clamp(1.03rem, 1.7vw, 1.3rem); }
 .signature { margin-top: clamp(1.4rem, 4vw, 3rem); border: 1px solid #adb3ba; background: #fff; }
 .signature img, .terminal img { width: 100%; }
-.rubberhose { border-top: 2px solid var(--accent); padding-top: 1.5rem; }
-.feature-heading, .next-project { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: .65rem 1.5rem; }
-.feature-heading p, .next-project p { max-width: 54ch; }
+.rubberhose, .unix { border-top: 2px solid var(--accent); padding-top: 1.5rem; }
+.feature-heading, .unix-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .65rem 1.5rem; }
+.feature-heading { align-items: baseline; }
+.feature-heading p, .ken-note p { max-width: 54ch; }
+.feature-heading p + p { margin-top: .65rem; }
 .links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .8rem 0 0; padding: 0; list-style: none; }
-.links a, .next-project a { color: var(--accent); }
+.links a, .ken-note a { color: var(--accent); }
 .terminal { margin-block: 1.25rem 0; }
 .terminal > a { display: block; }
-.next-project { margin-top: clamp(2.5rem, 6vw, 4.5rem); padding: clamp(1rem, 3vw, 2rem); border-left: 3px solid var(--accent); background: #fff; }
-.next-project p + p { margin-top: .65rem; }
+.unix { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
+.unix-details { align-items: start; gap: 1.25rem 1.5rem; margin-top: 1.25rem; }
+.unix-console pre { margin: 0; padding: .85rem 1rem; overflow: auto; background: var(--accent); color: #fff; font-size: .875rem; }
+.ken-note { padding: clamp(1rem, 3vw, 2rem); border-left: 3px solid var(--accent); background: #fff; }
+.ken-note p { margin-top: .65rem; }
 .archive { margin-top: clamp(2.5rem, 6vw, 4rem); }
 .archive h2 { font: 600 1rem/1.35 "DM Sans", system-ui, sans-serif; }
 figcaption { margin-top: .5rem; font-size: .89rem; }
 .site-footer { margin-top: clamp(2rem, 5vw, 4rem); border-top: 1px solid var(--accent); color: var(--accent); }
 @media (max-width: 34rem) {
-  .feature-heading, .next-project { grid-template-columns: minmax(0, 1fr); }
+  .feature-heading, .unix-details { grid-template-columns: minmax(0, 1fr); }
 }
