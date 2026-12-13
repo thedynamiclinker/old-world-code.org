@@ -41,6 +41,16 @@ original commit in `old-world-code/git`. Reuse `assets/git-first-ls.webp`
 in the homepage banner and on The Dynamic Linker. Run the article's
 commands against the buildable fork in a scratch directory.
 
+Give Babel its own feature near the foot of the homepage. Link the name to
+`old-world-code/babel` and the walkthrough to `/babel/`. Follow the
+authored `bin/babel.md` in Sudocode. Keep the two real transcripts from
+`./babel` on a terminal and `./babel | cat`. To regenerate them, build
+`old-world-code/babel` at `d56b180` on x86-64 Linux with the Python
+development library available. The executable returns the computed 16 as
+its exit status. Link Ken to `/#ken` and keep the distinction between the
+PDP-7 shell and pipes arriving in 1972. List noelf before jwnix below the
+Babel feature.
+
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
 Use the export for the Cloudflare Worker `old-world-code-site`. The export

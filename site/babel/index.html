@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Link C, Rust, assembly, and Cython into one program. Then run ./babel | cat.">
+  <link rel="canonical" href="https://old-world-code.org/babel/">
+  <link rel="icon" href="../mark.png" type="image/png">
+  <link rel="stylesheet" href="../style.css?v=babel">
+  <title>/bin/babel · Old World Code</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Main">
+      <a href="../#babel">Old World Code</a>
+      <a href="https://github.com/old-world-code/babel">Babel source</a>
+    </nav>
+  </header>
+  <main class="shell" id="main">
+    <article>
+      <header class="hero">
+        <h1 class="babel-title"><code>/bin/babel</code></h1>
+        <p class="babel-tldr">Tl;dr: <a href="../#ken">Ken</a> was right.</p>
+        <p class="intro">Why use exec and pipes to share code, can't we just link all the languages together? Yes!</p>
+        <ul class="links" role="list">
+          <li><a href="#try-it">Try it yourself</a></li>
+          <li><a href="https://the-book-of-us.org/">From Sudocode</a></li>
+        </ul>
+      </header>
+
+      <section class="babel-section" aria-labelledby="link">
+        <h2 id="link">Link the tower</h2>
+        <p>Start at 1. Call C, Rust, x86-64 assembly, and Cython in that order. Each function doubles the number it gets.</p>
+        <pre class="babel-code"><code>int x = 1;
+x = c_function(x);
+x = rust_function(x);
+x = asm_function(x);
+x = cython_function(x);
+return x;</code></pre>
+        <p>The <a href="https://github.com/old-world-code/babel/blob/d56b180d8b1499160275fe188ac521b3b9cf80b0/Makefile">Makefile</a> builds four shared libraries and calls <code>ld</code> to link <code>babel</code>. The functions agree on how to pass an integer and return it using the C calling convention. One program speaks all four languages.</p>
+      </section>
+
+      <section class="babel-section" aria-labelledby="run">
+        <h2 id="run">Now pipe it into cat</h2>
+        <blockquote class="babel-dialogue">
+          <p><b>0:</b> So if pipes are function composition, <code>cat</code> is...</p>
+          <p><b>1:</b> The identity function?</p>
+        </blockquote>
+        <div class="babel-runs">
+          <figure>
+            <figcaption><code>./babel</code></figcaption>
+            <pre class="babel-code"><code>And the whole world was of one language, and of one speech...
+c_function: got value 1
+c_function: returned 2
+<span class="babel-moved">rust_function: got 2</span>
+rust_function: returned 4
+<span class="babel-moved">asm_function: got 4</span>
+asm_function: returned 8
+cython_function: got value 8
+cython_function: returned 16</code></pre>
+          </figure>
+          <figure>
+            <figcaption><code>./babel | cat</code></figcaption>
+            <pre class="babel-code"><code><span class="babel-moved">rust_function: got 2</span>
+<span class="babel-moved">asm_function: got 4</span>
+And the whole world was of one language, and of one speech...
+c_function: got value 1
+c_function: returned 2
+rust_function: returned 4
+asm_function: returned 8
+cython_function: got value 8
+cython_function: returned 16</code></pre>
+          </figure>
+        </div>
+        <p>Look at the first two lines of <code>./babel | cat</code>. <code>cat</code> copies the bytes it receives. The lines reach the pipe in a different order.</p>
+        <p>On the terminal, libc’s <code>printf</code> flushes on each newline. With stdout going to a pipe, libc holds those lines until exit. Rust flushes its own line and the assembly calls <code>write</code> directly, so both get there first. The call order stays the same. Babel still returns 16.</p>
+      </section>
+
+      <section class="babel-section" aria-labelledby="try-it">
+        <h2 id="try-it">Try it yourself</h2>
+        <p>Build on x86-64 Linux with Bash, GNU Make, GCC, binutils, Rust, NASM, Cython, and Python’s development library.</p>
+        <pre class="babel-code"><code>git clone https://github.com/old-world-code/babel.git
+cd babel
+make SHELL=bash
+./babel
+./babel | cat
+stdbuf -oL ./babel | cat</code></pre>
+        <p>On GNU/Linux, the last command makes libc flush each line again. <code>./babel</code> exits with 16 because <code>main</code> returns the result.</p>
+        <details class="babel-build-note">
+          <summary>If the linker can’t find libpython</summary>
+          <p>Point GCC at the library directory for the Python your shell is using.</p>
+          <pre class="babel-code"><code>libpython=$(python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))')
+LIBRARY_PATH="$libpython${LIBRARY_PATH:+:$LIBRARY_PATH}" make SHELL=bash</code></pre>
+        </details>
+      </section>
+
+      <section class="babel-section babel-closing" aria-labelledby="why-ken">
+        <h2 id="why-ken">Why Ken got it right back in 1970.</h2>
+        <p>Ken’s PDP-7 shell ran tools straight from the filesystem. <a href="https://pdos.csail.mit.edu/6.828/2008/readings/ritchie79evolution.html#pipes">Pipes followed in 1972.</a> Put <code>cat</code> after <code>babel</code> and they only have to agree on the bytes.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell site-footer">
+    <a href="../#babel">Back to Old World Code</a>
+    <a href="https://github.com/old-world-code/babel">Babel source</a>
+  </footer>
+</body>
+</html>
