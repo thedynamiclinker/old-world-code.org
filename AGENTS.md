@@ -6,6 +6,8 @@ The homepage masthead serves a local copy at
 `thedynamiclinker.com/site/assets/organizations/old-world-code.png`
 when the mark changes.
 
+Lead the homepage with “The Moral Code” and “Software from the past
+that belongs in the future.”
 Keep the signature from Root's `img/assange-saint-exupery.png` in the header.
 The Danger image shows the running file manager with the checked-in
 `old-world-code/rubberhose/ENUMAELISH` selected. Use a clean Danger session
