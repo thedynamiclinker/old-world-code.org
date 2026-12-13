@@ -14,8 +14,9 @@ The Danger image shows the running file manager with the checked-in
 with file previews enabled and the preview script disabled to recapture the
 plain text file.
 
-Feature Unix v0 first, followed by Rubberhose. Link the runnable C and x86 ports under
-`#unix` to `old-world-code/unix`. Keep `#ken` for the pinned PDP-7 source
+Feature Unix v0 first, followed by Rubberhose. Open with Ken Thompson's
+three weeks building the first Unix in 1969. Link the runnable C and x86 ports
+under `#unix` to `old-world-code/unix`. Keep `#ken` for the pinned PDP-7 source
 checkout and translation notes in `old-world-code/ken`. Use actual output
 from `bin/unix boot c` for the Unix transcript and the shared
 `assets/unix-v0-terminal.webp` banner. Log in as `ken` and run `ls` to
@@ -47,9 +48,9 @@ authored `bin/babel.md` in Sudocode. Keep the two real transcripts from
 `./babel` on a terminal and `./babel | cat`. To regenerate them, build
 `old-world-code/babel` at `d56b180` on x86-64 Linux with the Python
 development library available. The executable returns the computed 16 as
-its exit status. Link Ken to `/#ken` and keep the distinction between the
-PDP-7 shell and pipes arriving in 1972. List noelf before jwnix below the
-Babel feature.
+its exit status. Link Ken to `/#ken`. Close with why `exec` and pipes scale
+for sharing code across languages, using `import`, `use`, and `include` as
+the in-process examples. List noelf before jwnix below the Babel feature.
 
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.

@@ -163,13 +163,6 @@ figcaption { margin-top: .5rem; font-size: .89rem; }
 }
 .babel-runs .babel-code { margin: 0; }
 .babel-moved { color: #ffd799; }
-.babel-build-note > summary {
-  width: fit-content;
-  padding-block: .4rem;
-  color: var(--accent);
-  font-weight: 650;
-  cursor: pointer;
-}
 .babel-closing h2 { max-width: 24ch; }
 
 @media (max-width: 52rem) {

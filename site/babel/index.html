@@ -84,20 +84,12 @@ cython_function: returned 16</code></pre>
 cd babel
 make SHELL=bash
 ./babel
-./babel | cat
-stdbuf -oL ./babel | cat</code></pre>
-        <p>On GNU/Linux, the last command makes libc flush each line again. <code>./babel</code> exits with 16 because <code>main</code> returns the result.</p>
-        <details class="babel-build-note">
-          <summary>If the linker can’t find libpython</summary>
-          <p>Point GCC at the library directory for the Python your shell is using.</p>
-          <pre class="babel-code"><code>libpython=$(python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))')
-LIBRARY_PATH="$libpython${LIBRARY_PATH:+:$LIBRARY_PATH}" make SHELL=bash</code></pre>
-        </details>
+./babel | cat</code></pre>
       </section>
 
       <section class="babel-section babel-closing" aria-labelledby="why-ken">
-        <h2 id="why-ken">Why Ken got it right back in 1970.</h2>
-        <p>Ken’s PDP-7 shell ran tools straight from the filesystem. <a href="https://pdos.csail.mit.edu/6.828/2008/readings/ritchie79evolution.html#pipes">Pipes followed in 1972.</a> Put <code>cat</code> after <code>babel</code> and they only have to agree on the bytes.</p>
+        <h2 id="why-ken">Why Ken was right</h2>
+        <p>Sharing code through <code>import</code>, <code>use</code>, or <code>include</code> gets harder with every language you add. With <code>exec</code> and pipes, you can reuse programs written in any language. They only have to agree on the bytes.</p>
       </section>
     </article>
   </main>
