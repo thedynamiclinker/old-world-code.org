@@ -1,5 +1,11 @@
 # Old World Code
 
+Use the same organization mark as the hub and the Old World gateway.
+The homepage masthead serves a local copy at
+`site/assets/organization-mark.png`. Sync it from
+`thedynamiclinker.com/site/assets/organizations/old-world-code.png`
+when the mark changes.
+
 Keep the signature from Root's `img/assange-saint-exupery.png` in the header.
 The Danger image shows the running file manager with the checked-in
 `old-world-code/rubberhose/ENUMAELISH` selected. Use a clean Danger session
