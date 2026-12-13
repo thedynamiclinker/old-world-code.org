@@ -17,6 +17,6 @@ same image URLs and points to `#ken`.
 
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
-Use the export for the Cloudflare Worker `old-world-code-site` and for
-`old-world-code/old-world-code.github.io`. Both carry the source commit in
-`root-source.json`.
+Use the export for the Cloudflare Worker `old-world-code-site`. The export
+carries the source commit in `root-source.json`. The former GitHub Pages
+snapshot lives in `yhwhs-sacred-landfill/old-world-code.github.io`.
