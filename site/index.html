@@ -7,7 +7,7 @@
   <link rel="icon" href="mark.png" type="image/png">
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="style.css?v=tagline-size">
+  <link rel="stylesheet" href="style.css?v=creator-talks">
   <title>Old World Code</title>
 </head>
 <body>
@@ -26,20 +26,42 @@
   <main class="shell" id="main">
     <section class="hero" aria-labelledby="head">
       <h1 id="head">The Moral Code</h1>
-      <p class="intro">Software from the past that belongs in the future.</p>
+      <p class="intro tagline">Software from the past that belongs in the future.</p>
       <p class="hero-question">There are certain creators whose code runs the world. What were they like in their youth, when they wrote it?</p>
       <figure class="signature">
         <a href="assets/assange-saint-exupery.png"><img src="assets/assange-saint-exupery.png" width="1454" height="260" alt="Julian Assange’s email signature quotes Antoine de Saint-Exupéry on teaching people to long for the endless immensity of the sea."></a>
+      </figure>
+    </section>
+    <section class="rubberhose" aria-labelledby="rubberhose">
+      <div class="feature-heading">
+        <div>
+          <h2 id="rubberhose">Rubberhose</h2>
+          <p class="project-byline">By the young <a href="julian-assange/">Julian Assange</a></p>
+        </div>
+        <div>
+          <p>Julian Assange’s plausibly deniable encryption system. <q cite="https://www.technologyreview.com/2011/01/26/197387/secrets-and-transparency/">He called it ‘Rubberhose,’ because it would thwart what cypherpunks jokingly call ‘rubber-hose cryptanalysis’—that is, when the police beat the keys out of you.</q> He put <em>Enuma Elish</em> in the source code and I'm pretty sure we're the only maintainers of this now. Now with lots of new features!</p>
+          <ul class="links" role="list">
+            <li><a href="https://github.com/old-world-code/rubberhose">Source</a></li>
+            <li><a href="https://github.com/old-world-code/rubberhose/blob/master/libmclient/quotes.qh#L15">Tablet VII in C</a></li>
+            <li><a href="https://github.com/old-world-code/rubberhose/blob/master/MYTHOLOGY">One Man’s Search for a Cryptographic Mythology</a></li>
+            <li><a href="https://www.technologyreview.com/2011/01/26/197387/secrets-and-transparency/">Where the name comes from</a></li>
+          </ul>
+        </div>
+      </div>
+      <figure class="terminal">
+        <a href="assets/danger-enuma-elish.webp"><img src="assets/danger-enuma-elish.webp" width="1236" height="376" alt="Danger, a terminal file manager, showing Rubberhose’s sources and a preview of the Enuma Elish file" loading="lazy"></a>
+        <figcaption>The <a href="https://github.com/old-world-code/danger">Danger</a> file manager, reading Assange's <a href="https://github.com/old-world-code/rubberhose/blob/master/ENUMAELISH"><code>ENUMAELISH</code></a>.</figcaption>
       </figure>
     </section>
     <section class="unix" id="unix" aria-labelledby="unix-heading">
       <div class="feature-heading">
         <div>
           <h2 id="unix-heading">Unix v0</h2>
-          <p class="project-byline">By the young Ken Thompson</p>
+          <p class="project-byline">By the young <a href="ken-thompson/">Ken Thompson</a></p>
         </div>
         <div>
           <p>Ken Thompson built the first version of Unix in 1969 when his wife and daughter went to visit the parents for 3 weeks. Over 50 years later, Unix still runs the world.</p>
+          <p>Unix runs the world. No other operating system really exists. Servers are Unix. Phones are Unix. MacOS is Unix. Linux is Unix. Even Windows built WSL so they could actually write software for that god forsaken dumpster fire. Unix won. <a href="https://youtu.be/EY6q5dv_B-o?t=1045">Here's where it started</a>, and how it came into the world, out of the mind of its creator, Ken Thompson, probably the greatest programmer in history. If you've never heard of him, it's because he was too busy having fun.</p>
           <p>Follow the recovered source from the cold jump at octal <code>0100</code> to the <code>@</code> prompt. Boot the C or x86 assembly port and step through the calls in GDB. Run <code>bin/unix show s8:coldentry</code> to put the PDP‑7 listing beside both translations.</p>
           <ul class="links" role="list">
             <li><a href="https://github.com/old-world-code/unix">Source and boot guide</a></li>
@@ -65,51 +87,32 @@ README
         </div>
       </div>
     </section>
-    <section class="rubberhose" aria-labelledby="rubberhose">
-      <div class="feature-heading">
-        <div>
-          <h2 id="rubberhose">Rubberhose</h2>
-          <p class="project-byline">By the young Julian Assange</p>
-        </div>
-        <div>
-          <p>Julian Assange’s plausibly deniable encryption system. He put <em>Enuma Elish</em> in the source code and I'm pretty sure we're the only maintainers of this now. Now with lots of new features!</p>
-          <ul class="links" role="list">
-            <li><a href="https://github.com/old-world-code/rubberhose">Source</a></li>
-            <li><a href="https://github.com/old-world-code/rubberhose/blob/master/libmclient/quotes.qh#L15">Tablet VII in C</a></li>
-            <li><a href="https://github.com/old-world-code/rubberhose/blob/master/MYTHOLOGY">One Man’s Search for a Cryptographic Mythology</a></li>
-          </ul>
-        </div>
-      </div>
-      <figure class="terminal">
-        <a href="assets/danger-enuma-elish.webp"><img src="assets/danger-enuma-elish.webp" width="1236" height="376" alt="Danger, a terminal file manager, showing Rubberhose’s sources and a preview of the Enuma Elish file" loading="lazy"></a>
-        <figcaption><a href="https://github.com/old-world-code/danger">Danger</a>, our fork of Ranger, reading <a href="https://github.com/old-world-code/rubberhose/blob/master/ENUMAELISH"><code>ENUMAELISH</code></a>.</figcaption>
-      </figure>
-    </section>
     <section class="release" id="python" aria-labelledby="python-heading">
-      <a class="release-banner" href="python/">
+      <div class="release-banner">
         <div>
-          <h2 id="python-heading">Python 0.9.1</h2>
-          <p class="project-byline">By the young Guido van Rossum</p>
+          <h2 id="python-heading"><a class="release-title" href="python/">Python 0.9.1</a></h2>
+          <p class="project-byline">By the young <a href="guido-van-rossum/">Guido van Rossum</a></p>
           <p>Before <code>x**2</code>, there was <code>x*x</code>.</p>
         </div>
         <img src="assets/python-0.9.1-square.webp" width="1192" height="500" alt="" loading="lazy">
-      </a>
+      </div>
     </section>
     <section class="release" id="linux" aria-labelledby="linux-heading">
-      <a class="release-banner" href="linux-0.01/">
+      <div class="release-banner">
         <div>
-          <h2 id="linux-heading">Linux 0.01</h2>
-          <p class="project-byline">By the young Linus Torvalds</p>
+          <h2 id="linux-heading"><a class="release-title" href="linux-0.01/">Linux 0.01</a></h2>
+          <p class="project-byline">By the young <a href="linus-torvalds/">Linus Torvalds</a></p>
           <p>Boot the 1991 kernel in QEMU with 8 MiB of RAM.</p>
         </div>
         <img src="assets/linux-0.01-boot.webp" width="890" height="384" alt="" loading="lazy">
-      </a>
+      </div>
     </section>
     <section class="release" id="git" aria-labelledby="git-heading">
       <a class="release-banner" href="git/">
         <div>
-          <h2 id="git-heading">git: the first commit</h2>
-          <p>Eleven files, seven commands. Build the April 2005 snapshot and put a file in <code>.dircache</code>.</p>
+          <h2 id="git-heading">Git: the first commit</h2>
+          <p>Written in a week by the already famous Linus, because he hated every source control tool ever built with a passion.</p>
+          <p>Eleven files, seven commands. Built in April 2005.</p>
         </div>
         <img src="assets/git-first-ls.webp" width="1010" height="189" alt="" loading="lazy">
       </a>
@@ -128,7 +131,7 @@ README
       <div class="feature-heading">
         <h2 id="babel-heading"><a href="https://github.com/old-world-code/babel">babel</a></h2>
         <div>
-          <p>why use <code>exec</code> and pipes to share code, can't we just link all the languages together? yes!</p>
+          <p>Why use <code>exec</code> and pipes to share code? Wasn't that stuff developed in like 1970 by some guy named Ken? Can't we just link all the languages together in one address space? Yes!</p>
           <a class="babel-read" href="babel/">Read <code>/bin/babel</code> <span aria-hidden="true">→</span></a>
         </div>
       </div>

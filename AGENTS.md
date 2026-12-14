@@ -18,9 +18,14 @@ plain text file.
 
 Put a “By the young” byline below each of the four project headings.
 Credit Ken Thompson for Unix v0, Julian Assange for Rubberhose, Guido
-van Rossum for Python 0.9.1, and Linus Torvalds for Linux 0.01.
+van Rossum for Python 0.9.1, and Linus Torvalds for Linux 0.01. Link their
+names to their talks pages. Lead with the relevant timestamped clips from
+Sudocode’s published notes in `dev/ken`, `dev/guido`, and `dev/linus` and
+link the notes beside each recording. Keep Linux and Git separately linkable
+on Linus’s page. Use Assange’s original interviews and the Rubberhose source
+on his page.
 
-Feature Unix v0 first, followed by Rubberhose. Open with Ken Thompson's
+Feature Rubberhose first, followed by Unix v0. Open Unix with Ken Thompson's
 three weeks building the first Unix in 1969. Link the runnable C and x86 ports
 under `#unix` to `old-world-code/unix`. Keep `#ken` for the pinned PDP-7 source
 checkout and translation notes in `old-world-code/ken`. Use actual output
@@ -50,7 +55,9 @@ commands against the buildable fork in a scratch directory.
 
 Give Babel its own feature near the foot of the homepage. Link the name to
 `old-world-code/babel` and the walkthrough to `/babel/`. Follow the
-authored `bin/babel.md` in Sudocode. Keep the two real transcripts from
+authored `bin/babel.md` in Sudocode and link to `https://10.church/bin/babel`
+from the walkthrough. Set the walkthrough title in regular-weight monospace.
+Stack the two real transcripts from
 `./babel` on a terminal and `./babel | cat`. To regenerate them, build
 `old-world-code/babel` at `d56b180` on x86-64 Linux with the Python
 development library available. The executable returns the computed 16 as

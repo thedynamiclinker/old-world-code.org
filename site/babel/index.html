@@ -8,7 +8,7 @@
   <link rel="icon" href="../mark.png" type="image/png">
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="../style.css?v=root-theme-1">
+  <link rel="stylesheet" href="../style.css?v=creator-talks">
   <title>/bin/babel · Old World Code</title>
 </head>
 <body>
@@ -25,11 +25,8 @@
       <header class="hero">
         <h1 class="babel-title"><code>/bin/babel</code></h1>
         <p class="babel-tldr">Tl;dr: <a href="../#ken">Ken</a> was right.</p>
-        <p class="intro">Why use exec and pipes to share code, can't we just link all the languages together? Yes!</p>
-        <ul class="links" role="list">
-          <li><a href="#try-it">Try it yourself</a></li>
-          <li><a href="https://the-book-of-us.org/">From Sudocode</a></li>
-        </ul>
+        <p class="intro">Why use <code>exec</code> and pipes to share code? Wasn't that stuff developed in like 1970 by some guy named Ken? Can't we just link all the languages together in one address space? Yes!</p>
+        <p class="babel-dialogue-link">Read the dialogue in Sudocode: <a href="https://10.church/bin/babel"><code>/bin/babel</code></a></p>
       </header>
 
       <section class="babel-section" aria-labelledby="link">
@@ -76,18 +73,17 @@ cython_function: got value 8
 cython_function: returned 16</code></pre>
           </figure>
         </div>
-        <p>Look at the first two lines of <code>./babel | cat</code>. <code>cat</code> copies the bytes it receives. The lines reach the pipe in a different order.</p>
-        <p>On the terminal, libc’s <code>printf</code> flushes on each newline. With stdout going to a pipe, libc holds those lines until exit. Rust flushes its own line and the assembly calls <code>write</code> directly, so both get there first. The call order stays the same. Babel still returns 16.</p>
+        <p>Look at the first two lines of <code>./babel | cat</code>.</p>
       </section>
 
       <section class="babel-section" aria-labelledby="try-it">
         <h2 id="try-it">Try it yourself</h2>
-        <p>Build on x86-64 Linux with Bash, GNU Make, GCC, binutils, Rust, NASM, Cython, and Python’s development library.</p>
-        <pre class="babel-code"><code>git clone https://github.com/old-world-code/babel.git
-cd babel
-make SHELL=bash
-./babel
-./babel | cat</code></pre>
+        <p>If you know how to clone a repo and run <code>make</code>, then grab '<a href="https://github.com/old-world-code/babel">https://github.com/old-world-code/babel</a>' and try it out!</p>
+        <p>If you're curious but don't know how to do that, ask the gods.</p>
+        <p>There are gods in your computer now.</p>
+        <p>Then once you've got the damn tower built:</p>
+        <p>Run <code>./babel</code> and <code>./babel | cat</code>.</p>
+        <p>Tl;dr: Ken was right. Use pipes. And for Christ's sake people, stop writing "Application Software©®™", it's all dogshit and we're just gonna reimplement it anyway and give it away, so come play!</p>
       </section>
 
       <section class="babel-section babel-closing" aria-labelledby="why-ken">
