@@ -9,7 +9,7 @@ when the mark changes.
 Lead the homepage with “The Moral Code” and “Software from the past
 that belongs in the future.” Follow them with “There are certain
 creators whose code runs the world. What were they like in their youth,
-when they wrote it?”
+when they wrote it?” Size the homepage tagline 9% above the shared intro size.
 Keep the signature from Root's `img/assange-saint-exupery.png` in the header.
 The Danger image shows the running file manager with the checked-in
 `old-world-code/rubberhose/ENUMAELISH` selected. Use a clean Danger session
@@ -60,6 +60,9 @@ the in-process examples. List noelf before jwnix below the Babel feature.
 
 Export the committed `site/` with `get-root websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
-Use the export for the Cloudflare Worker `old-world-code-site`. The export
-carries the source commit in `root-source.json`. The former GitHub Pages
-snapshot lives in `yhwhs-sacred-landfill/old-world-code.github.io`.
+Upload the export with `wrangler versions upload --name old-world-code-site
+--compatibility-date 2026-12-07 --assets DIR` and deploy the resulting version
+with `wrangler versions deploy VERSION@100% --name old-world-code-site`.
+Use `--profile root-enterprise-aliases` for both commands on Jason's machine.
+The export carries the source commit in `root-source.json`. The former GitHub
+Pages snapshot lives in `yhwhs-sacred-landfill/old-world-code.github.io`.
