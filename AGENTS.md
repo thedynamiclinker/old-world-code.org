@@ -7,12 +7,18 @@ The homepage masthead serves a local copy at
 when the mark changes.
 
 Lead the homepage with “The Moral Code” and “Software from the past
-that belongs in the future.”
+that belongs in the future.” Follow them with “There are certain
+creators whose code runs the world. What were they like in their youth,
+when they wrote it?”
 Keep the signature from Root's `img/assange-saint-exupery.png` in the header.
 The Danger image shows the running file manager with the checked-in
 `old-world-code/rubberhose/ENUMAELISH` selected. Use a clean Danger session
 with file previews enabled and the preview script disabled to recapture the
 plain text file.
+
+Put a “By the young” byline below each of the four project headings.
+Credit Ken Thompson for Unix v0, Julian Assange for Rubberhose, Guido
+van Rossum for Python 0.9.1, and Linus Torvalds for Linux 0.01.
 
 Feature Unix v0 first, followed by Rubberhose. Open with Ken Thompson's
 three weeks building the first Unix in 1969. Link the runnable C and x86 ports
