@@ -98,6 +98,27 @@ h3 { font-size: clamp(1.65rem, 2.55vw, 2.7rem); }
 .projects h2, .archive h2 { font: 600 1rem/1.35 var(--root-sans); letter-spacing: normal; }
 .projects ul { margin: .8rem 0 0; padding-left: 1.25rem; }
 .projects a { color: var(--root-accent); }
+.boot-book {
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--root-accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-rows: auto 1fr;
+  gap: 1.4rem clamp(1.5rem, 5vw, 4rem);
+  align-items: start;
+}
+.boot-book h2 { font: 400 clamp(2.25rem, 4vw, 3.7rem)/1.1 var(--root-mono); }
+.book-story { grid-column: 2; grid-row: 1 / 3; max-width: 56ch; }
+.book-story p + p { margin-top: .75rem; }
+.book-story code { white-space: nowrap; }
+.book-story .links { font-weight: 650; margin-top: 1.2rem; }
+.boot-book pre { margin: 0; padding: clamp(.75rem, 2vw, 1.5rem); font-size: clamp(.875rem, 1.35vw, 1.05rem); }
+.boot-book mark { background: var(--root-accent); color: var(--root-on-accent); }
+@media (max-width: 48rem) {
+  .boot-book { grid-template-columns: minmax(0, 1fr); }
+  .book-story { grid-area: auto; }
+}
 figcaption { margin-top: .5rem; font-size: .89rem; }
 .site-footer { margin-top: clamp(2rem, 5vw, 4rem); border-top: 1px solid var(--root-rule); color: var(--root-muted); }
 @media (max-width: 50rem) {

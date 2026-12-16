@@ -7,7 +7,7 @@
   <link rel="icon" href="mark.png" type="image/png">
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="style.css?v=creator-talks">
+  <link rel="stylesheet" href="style.css?v=zero-to-ix">
   <title>Old World Code</title>
 </head>
 <body>
@@ -142,6 +142,36 @@ README
         <li><a href="https://github.com/old-world-code/noelf">noelf</a> - what ld used to be in the ancient days</li>
         <li><a href="https://github.com/old-world-code/jwnix">jwnix</a> - what an os used to be and how it works</li>
       </ul>
+    </section>
+    <section class="boot-book" id="zero-to-ix" aria-labelledby="boot-book-title">
+      <h2 id="boot-book-title">zero-to-ix</h2>
+      <div class="book-story">
+        <p><strong>So how do you write an operating system?</strong></p>
+        <p>We wrote a book you can boot. The whole first program fits in one file. It runs on bare metal, puts an <code>A</code> in the upper left corner of the screen, and sits there forever.</p>
+        <p>Change <code>0x0741</code> to <code>0x0742</code> and run <code>make 0.0</code> again. You’ve just taught your operating system the second letter of the alphabet.</p>
+        <p>Now how do you get it to print the letter you <em>typed</em>? And once you can type the name of a program, how do you run it and get your prompt back?</p>
+        <p>We borrow some of the best ideas from early Unix and Linux as we go. You give two programs a way to share a file. You use <code>fork</code> and <code>exec</code> to write a shell. Eventually you compile a Linux kernel from inside Linux and boot the kernel you just built.</p>
+        <p>For the last two chapters we bring in a modern Linux kernel. You end up with your own bootable operating system, <a href="https://github.com/new-human-shell/ix">ιχ</a>, with the source right there on disk. Now you can use Git, a C compiler and Codex to build something bigger on the little system we put together one step at a time.</p>
+        <ul class="links" role="list">
+          <li><a href="zero-to-ix.pdf">Read the book (PDF)</a></li>
+          <li><a href="https://github.com/old-world-code/zero-to-ix">Get the source and boot it</a></li>
+        </ul>
+      </div>
+      <figure>
+        <pre><code>bits 16
+org 0x7c00
+
+    cli
+    mov ax, 0xb800
+    mov es, ax
+    mov word [es:0], <mark>0x0741</mark>
+forever:
+    jmp forever
+
+times 510-($-$$) db 0
+dw 0xaa55</code></pre>
+        <figcaption><a href="https://github.com/old-world-code/zero-to-ix/blob/master/usr/sys/0.0-one-cell/boot.asm"><code>boot.asm</code></a> · The first 512 bytes</figcaption>
+      </figure>
     </section>
   </main>
   <footer class="shell site-footer" id="repositories">
