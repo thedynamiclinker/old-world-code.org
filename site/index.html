@@ -6,7 +6,11 @@
   <meta name="description" content="Software from the past that belongs in the future.">
   <link rel="icon" href="mark.png" type="image/png">
   <script>
-    if (location.hash === "#zero-to-ix") location.replace("https://new-human-shell.org/#zero-to-ix");
+    function followBookLink() {
+      if (location.hash === "#zero-to-ix") location.replace("https://new-human-shell.org/#zero-to-ix");
+    }
+    window.addEventListener("hashchange", followBookLink);
+    followBookLink();
   </script>
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
