@@ -65,12 +65,10 @@ its exit status. Link Ken to `/#ken`. Close with why `exec` and pipes scale
 for sharing code across languages, using `import`, `use`, and `include` as
 the in-process examples. List noelf before jwnix below the Babel feature.
 
-Close the homepage with the book at `#zero-to-ix`. Keep the example in
-sync with `old-world-code/zero-to-ix` at `usr/sys/0.0-one-cell/boot.asm`.
-Run `make book` in that checkout and copy `usr/obj/book/Zero-to-ix.pdf`
-to `site/zero-to-ix.pdf` when the manuscript or its listings change.
+The book lives at `https://new-human-shell.org/#zero-to-ix`. Preserve the
+old homepage fragment and PDF link as redirects for existing bookmarks.
 
-Export the committed `site/` with `get-root websites --site
+Export the committed `site/` with `bin/get websites --site
 thedynamiclinker/old-world-code.org --output DIR` from the Root workspace.
 Upload the export with `wrangler versions upload --name old-world-code-site
 --compatibility-date 2026-12-07 --assets DIR` and deploy the resulting version
