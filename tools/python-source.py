@@ -54,9 +54,24 @@ def routine(source, name):
     return "".join(lines[signature - 1:end + 1])
 
 
+def commented_section(source, title, until=None):
+    # Include the full opening comment, even when the title follows a ruler.
+    start = source.rindex("/*", 0, source.index(title))
+    end = source.index(until, start) if until else len(source)
+    return source[start:end].rstrip("\n") + "\n"
+
+
 src = Path(sys.argv[1])
 ceval = (src / "ceval.c").read_text()
 dictionary = (src / "dictobject.c").read_text()
+integers = (src / "intobject.c").read_text()
+header = (src / "intobject.h").read_text()
 render("site/index.html", "add", routine(ceval, "add"))
 render("site/index.html", "dictinsert", routine(dictionary, "dictinsert"))
+render("site/index.html", "intobject",
+       commented_section(header, "Integer object interface", "extern typeobject Inttype;"))
+render("site/index.html", "standard-booleans",
+       commented_section(integers, "Standard Booleans", "static object *"))
+render("site/index.html", "boolean-macros",
+       commented_section(header, "False and True are special intobjects"))
 render("site/ceval/index.html", "ceval", ceval)

@@ -14,7 +14,7 @@
   </script>
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="style.css?v=dictionary-keys">
+  <link rel="stylesheet" href="style.css?v=python-booleans">
   <title>Old World Code</title>
 </head>
 <body>
@@ -157,15 +157,102 @@ about the problem and it is possible that obvious improvements exist.
         <div>
           <p>So we can see that <code>dict</code> keys <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/dictobject.c#L282-L285">could only be strings</a> back then.</p>
           <p>Let's see if that's true.</p>
-          <pre class="source"><code class="language-python"><span class="prompt">&gt;&gt;&gt;</span> d={}
-<span class="prompt">&gt;&gt;&gt;</span> d[<span class="literal">'a'</span>]=<span class="literal">'b'</span>
-<span class="prompt">&gt;&gt;&gt;</span> d
+          <pre class="source"><code class="language-python"><span class="prompt">>>></span> d={}
+<span class="prompt">>>></span> d[<span class="literal">'a'</span>]=<span class="literal">'b'</span>
+<span class="prompt">>>></span> d
 {'a': 'b'}
-<span class="prompt">&gt;&gt;&gt;</span> d[<span class="literal">3</span>]=<span class="literal">4</span>
+<span class="prompt">>>></span> d[<span class="literal">3</span>]=<span class="literal">4</span>
 Unhandled exception: type error: illegal argument type for built-in operation
 Stack backtrace (innermost last):
   File "&lt;stdin&gt;", line 1</code></pre>
           <p>Beautiful.</p>
+        </div>
+      </section>
+      <section class="python-example" aria-labelledby="integer-overflow">
+        <h3 id="integer-overflow">An <code>int</code> object was just a C <code>long</code> inside a <code>struct</code>.</h3>
+        <div>
+          <p>Here it is in <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/intobject.h#L25-L45"><code>src/intobject.h</code></a>.</p>
+          <pre class="source"><code class="language-c" id="intobject"><span class="comment">/* Integer object interface */</span>
+
+<span class="comment">/*
+123456789-123456789-123456789-123456789-123456789-123456789-123456789-12
+
+intobject represents a (long) integer.  This is an immutable object;
+an integer cannot change its value after creation.
+
+There are functions to create new integer objects, to test an object
+for integer-ness, and to get the integer value.  The latter functions
+returns -1 and sets errno to EBADF if the object is not an intobject.
+None of the functions should be applied to nil objects.
+
+The type intobject is (unfortunately) exposed bere so we can declare
+TrueObject and FalseObject below; don't use this.
+*/</span>
+
+<span class="keyword">typedef</span> <span class="keyword">struct</span> {
+	OB_HEAD
+	<span class="keyword">long</span> ob_ival;
+} intobject;
+</code></pre>
+        </div>
+        <div>
+          <p>We didn't have arbitrary-precision arithmetic yet.</p>
+          <p>On this machine, a signed <code>long</code> is 64 bits. Sixteen <code>f</code>s in hex are already too big. <code>strtol</code> returns <code>LONG_MAX</code> and sets <code>errno</code>. <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/compile.c#L347-L357">The parser doesn't check <code>errno</code></a>.</p>
+          <p>So we should be able to do this:</p>
+          <pre class="source"><code class="language-python"><span class="prompt">>>></span> <span class="literal">0xffffffffffffffff</span>
+9223372036854775807
+
+<span class="prompt">>>></span> <span class="literal">0xffffffffffffffff</span>+<span class="literal">1</span>
+Unhandled exception: run-time error: integer overflow
+Stack backtrace (innermost last):
+  File "&lt;stdin&gt;", line 1
+<span class="prompt">>>></span></code></pre>
+          <p>Beautiful.</p>
+        </div>
+      </section>
+      <section class="python-example" aria-labelledby="booleans">
+        <h3 id="booleans"><code>True</code> and <code>False</code> are just the integers 1 and 0.</h3>
+        <div>
+          <p><a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/intobject.c#L29-L39"><code>src/intobject.c</code></a></p>
+          <pre class="source"><code class="language-c" id="standard-booleans"><span class="comment">/* Standard Booleans */</span>
+
+intobject FalseObject = {
+	OB_HEAD_INIT(&amp;Inttype)
+	<span class="literal">0</span>
+};
+
+intobject TrueObject = {
+	OB_HEAD_INIT(&amp;Inttype)
+	<span class="literal">1</span>
+};
+</code></pre>
+        </div>
+        <div>
+          <p><a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/intobject.h#L55-L72"><code>src/intobject.h</code></a></p>
+          <pre class="source"><code class="language-c" id="boolean-macros"><span class="comment">/*
+123456789-123456789-123456789-123456789-123456789-123456789-123456789-12
+
+False and True are special intobjects used by Boolean expressions.
+All values of type Boolean must point to either of these; but in
+contexts where integers are required they are integers (valued 0 and 1).
+Hope these macros don't conflict with other people's.
+
+Don't forget to apply INCREF() when returning True or False!!!
+*/</span>
+
+<span class="keyword">extern</span> intobject FalseObject, TrueObject; <span class="comment">/* Don't use these directly */</span>
+
+<span class="directive">#define False ((object *) &amp;FalseObject)</span>
+<span class="directive">#define True ((object *) &amp;TrueObject)</span>
+
+<span class="comment">/* Macro, trading safety for speed */</span>
+<span class="directive">#define GETINTVALUE(op) ((op)-&gt;ob_ival)</span>
+</code></pre>
+        </div>
+        <div class="python-today">
+          <p>This has survived into python today, 35 years later. <a href="https://docs.python.org/3/library/stdtypes.html#boolean-type-bool"><code>bool</code> inherits from <code>int</code></a>.</p>
+          <pre class="source" title="IPython with pretty printing"><code class="language-python"><span class="prompt">>>></span> bool.mro()
+[bool, int, object]</code></pre>
         </div>
       </section>
     </section>

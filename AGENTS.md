@@ -42,11 +42,19 @@ and `posix.getcwd`. In the other enter `x = 7`, `x**2`, and `x*x`. Reuse the
 squaring screenshot in the banner and on the Early Python page.
 
 Keep Guido's abbreviated dictionary comment, the addition routine and the
-dictionary example below the Python banner. At `#dictionary-keys`, pair
+interpreter examples below the Python banner. At `#dictionary-keys`, pair
 `dictinsert` with the transcript from entering `d={}`, `d['a']='b'`, `d` and
 `d[3]=4` at the 0.9.1 prompt. Link the string check in `dict2insert`.
+At `#integer-overflow`, keep the original `intobject.h` comment and typedef.
+Run `0xffffffffffffffff` and `0xffffffffffffffff+1` on a build with a 64-bit
+C `long`. Link to `parsenumber` for why Python accepts the result of `strtol`.
+At `#booleans`, show the definitions in `intobject.c` and the comment and
+macros in `intobject.h` before the modern `bool.mro()` example. Run
+`ipython --quick --classic` and enter `%pprint` to reproduce the compact
+class names with the classic prompt. Keep each Python prompt as
+three consecutive greater-than signs (`>>>`), with one space before input.
 Keep `/ceval/` to the introductory sentence and the complete 1991 listing.
-Run `make python-source` with Python 3 and Pygments to render both C excerpts
+Run `make python-source` with Python 3 and Pygments to render the C excerpts
 and the full listing. Outside Root, pass `CPYTHON=/path/to/cpython` for a clone
 of `old-world-code/cpython`. Preserve the original whitespace, copyright
 notice and permission terms.
