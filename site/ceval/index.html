@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en" data-root-theme>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../mark.png" type="image/png">
+  <link rel="canonical" href="https://old-world-code.org/ceval/">
+  <script src="/assets/root-theme/theme.js?v=speech-art"></script>
+  <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
+  <link rel="stylesheet" href="../style.css?v=ceval">
+  <title>ceval.c · Python 0.9.1 · Old World Code</title>
+</head>
+<body>
+  <main class="shell ceval">
+    <p>The python language's main execution loop, as of 1991, when Guido first released the first public beta.</p>
+    <pre class="source"><code class="language-c" id="ceval"><span class="comment">/***********************************************************
+Copyright 1991 by Stichting Mathematisch Centrum, Amsterdam, The
+Netherlands.
+
+                        All Rights Reserved
+
+Permission to use, copy, modify, and distribute this software and its&#32;
+documentation for any purpose and without fee is hereby granted,&#32;
+provided that the above copyright notice appear in all copies and that
+both that copyright notice and this permission notice appear in&#32;
+supporting documentation, and that the names of Stichting Mathematisch
+Centrum or CWI not be used in advertising or publicity pertaining to
+distribution of the software without specific, written prior permission.
+
+STICHTING MATHEMATISCH CENTRUM DISCLAIMS ALL WARRANTIES WITH REGARD TO
+THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS, IN NO EVENT SHALL STICHTING MATHEMATISCH CENTRUM BE LIABLE
+FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
+OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+******************************************************************/</span>
+
+<span class="comment">/* Execute compiled code */</span>
+
+<span class="directive">#include</span> <span class="literal">"allobjects.h"</span>
+
+<span class="directive">#include</span> <span class="literal">"import.h"</span>
+<span class="directive">#include</span> <span class="literal">"sysmodule.h"</span>
+<span class="directive">#include</span> <span class="literal">"compile.h"</span>
+<span class="directive">#include</span> <span class="literal">"frameobject.h"</span>
+<span class="directive">#include</span> <span class="literal">"ceval.h"</span>
+<span class="directive">#include</span> <span class="literal">"opcode.h"</span>
+<span class="directive">#include</span> <span class="literal">"bltinmodule.h"</span>
+<span class="directive">#include</span> <span class="literal">"traceback.h"</span>
+
+<span class="directive">#ifndef NDEBUG</span>
+<span class="directive">#define TRACE</span>
+<span class="directive">#endif</span>
+
+<span class="directive">#ifdef TRACE</span>
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">prtrace</span>(v, str)
+	object *v;
+	<span class="keyword">char</span> *str;
+{
+	printf(<span class="literal">"%s "</span>, str);
+	printobject(v, stdout, <span class="literal">0</span>);
+	printf(<span class="literal">"\n"</span>);
+}
+<span class="directive">#endif</span>
+
+<span class="keyword">static</span> frameobject *current_frame;
+
+object *
+<span class="function">getlocals</span>()
+{
+	<span class="keyword">if</span> (current_frame == <span class="literal">NULL</span>)
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	<span class="keyword">else</span>
+		<span class="keyword">return</span> current_frame-&gt;f_locals;
+}
+
+object *
+<span class="function">getglobals</span>()
+{
+	<span class="keyword">if</span> (current_frame == <span class="literal">NULL</span>)
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	<span class="keyword">else</span>
+		<span class="keyword">return</span> current_frame-&gt;f_globals;
+}
+
+<span class="keyword">void</span>
+<span class="function">printtraceback</span>(fp)
+	<span class="keyword">FILE</span> *fp;
+{
+	object *v = tb_fetch();
+	<span class="keyword">if</span> (v != <span class="literal">NULL</span>) {
+		fprintf(fp, <span class="literal">"Stack backtrace (innermost last):\n"</span>);
+		tb_print(v, fp);
+		DECREF(v);
+	}
+}
+
+
+<span class="comment">/* XXX Mixing "print ...," and direct file I/O on stdin/stdout
+   XXX has some bad consequences.  The needspace flag should
+   XXX really be part of the file object. */</span>
+
+<span class="keyword">static</span> <span class="keyword">int</span> needspace;
+
+<span class="keyword">void</span>
+<span class="function">flushline</span>()
+{
+	<span class="keyword">FILE</span> *fp = sysgetfile(<span class="literal">"stdout"</span>, stdout);
+	<span class="keyword">if</span> (needspace) {
+		fprintf(fp, <span class="literal">"\n"</span>);
+		needspace = <span class="literal">0</span>;
+	}
+}
+
+
+<span class="comment">/* Test a value used as condition, e.g., in a for or if statement */</span>
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">testbool</span>(v)
+	object *v;
+{
+	<span class="keyword">if</span> (is_intobject(v))
+		<span class="keyword">return</span> getintvalue(v) != <span class="literal">0</span>;
+	<span class="keyword">if</span> (is_floatobject(v))
+		<span class="keyword">return</span> getfloatvalue(v) != <span class="literal">0.0</span>;
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_sequence != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_sequence-&gt;sq_length)(v) != <span class="literal">0</span>;
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_mapping != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_mapping-&gt;mp_length)(v) != <span class="literal">0</span>;
+	<span class="keyword">if</span> (v == None)
+		<span class="keyword">return</span> <span class="literal">0</span>;
+	<span class="comment">/* All other objects are 'true' */</span>
+	<span class="keyword">return</span> <span class="literal">1</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">add</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		v = (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_add)(v, w);
+	<span class="keyword">else</span> <span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_sequence != <span class="literal">NULL</span>)
+		v = (*v-&gt;ob_type-&gt;tp_as_sequence-&gt;sq_concat)(v, w);
+	<span class="keyword">else</span> {
+		err_setstr(TypeError, <span class="literal">"+ not supported by operands"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	<span class="keyword">return</span> v;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">sub</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_subtract)(v, w);
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for -"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">mul</span>(v, w)
+	object *v, *w;
+{
+	typeobject *tp;
+	<span class="keyword">if</span> (is_intobject(v) &amp;&amp; w-&gt;ob_type-&gt;tp_as_sequence != <span class="literal">NULL</span>) {
+		<span class="comment">/* int*sequence -- swap v and w */</span>
+		object *tmp = v;
+		v = w;
+		w = tmp;
+	}
+	tp = v-&gt;ob_type;
+	<span class="keyword">if</span> (tp-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*tp-&gt;tp_as_number-&gt;nb_multiply)(v, w);
+	<span class="keyword">if</span> (tp-&gt;tp_as_sequence != <span class="literal">NULL</span>) {
+		<span class="keyword">if</span> (!is_intobject(w)) {
+			err_setstr(TypeError,
+				<span class="literal">"can't multiply sequence with non-int"</span>);
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		}
+		<span class="keyword">if</span> (tp-&gt;tp_as_sequence-&gt;sq_repeat == <span class="literal">NULL</span>) {
+			err_setstr(TypeError, <span class="literal">"sequence does not support *"</span>);
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		}
+		<span class="keyword">return</span> (*tp-&gt;tp_as_sequence-&gt;sq_repeat)
+						(v, (<span class="keyword">int</span>)getintvalue(w));
+	}
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for *"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">divide</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_divide)(v, w);
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for /"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">rem</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_remainder)(v, w);
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for %"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">neg</span>(v)
+	object *v;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_negative)(v);
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for unary -"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">pos</span>(v)
+	object *v;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		<span class="keyword">return</span> (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_positive)(v);
+	err_setstr(TypeError, <span class="literal">"bad operand type(s) for unary +"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">not</span>(v)
+	object *v;
+{
+	<span class="keyword">int</span> outcome = <span class="function">testbool</span>(v);
+	object *w = outcome == <span class="literal">0</span> ? True : False;
+	INCREF(w);
+	<span class="keyword">return</span> w;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">call_builtin</span>(func, arg)
+	object *func;
+	object *arg;
+{
+	<span class="keyword">if</span> (is_methodobject(func)) {
+		method meth = getmethod(func);
+		object *self = getself(func);
+		<span class="keyword">return</span> (*meth)(self, arg);
+	}
+	<span class="keyword">if</span> (is_classobject(func)) {
+		<span class="keyword">if</span> (arg != <span class="literal">NULL</span>) {
+			err_setstr(TypeError,
+				<span class="literal">"classobject() allows no arguments"</span>);
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		}
+		<span class="keyword">return</span> newclassmemberobject(func);
+	}
+	err_setstr(TypeError, <span class="literal">"call of non-function"</span>);
+	<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">call_function</span>(func, arg)
+	object *func;
+	object *arg;
+{
+	object *newarg = <span class="literal">NULL</span>;
+	object *newlocals, *newglobals;
+	object *co, *v;
+&#9;
+	<span class="keyword">if</span> (is_classmethodobject(func)) {
+		object *self = classmethodgetself(func);
+		func = classmethodgetfunc(func);
+		<span class="keyword">if</span> (arg == <span class="literal">NULL</span>) {
+			arg = self;
+		}
+		<span class="keyword">else</span> {
+			newarg = newtupleobject(<span class="literal">2</span>);
+			<span class="keyword">if</span> (newarg == <span class="literal">NULL</span>)
+				<span class="keyword">return</span> <span class="literal">NULL</span>;
+			INCREF(self);
+			INCREF(arg);
+			settupleitem(newarg, <span class="literal">0</span>, self);
+			settupleitem(newarg, <span class="literal">1</span>, arg);
+			arg = newarg;
+		}
+	}
+	<span class="keyword">else</span> {
+		<span class="keyword">if</span> (!is_funcobject(func)) {
+			err_setstr(TypeError, <span class="literal">"call of non-function"</span>);
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		}
+	}
+&#9;
+	co = getfunccode(func);
+	<span class="keyword">if</span> (co == <span class="literal">NULL</span>) {
+		XDECREF(newarg);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	<span class="keyword">if</span> (!is_codeobject(co)) {
+		fprintf(stderr, <span class="literal">"XXX Bad code\n"</span>);
+		abort();
+	}
+	newlocals = newdictobject();
+	<span class="keyword">if</span> (newlocals == <span class="literal">NULL</span>) {
+		XDECREF(newarg);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+&#9;
+	newglobals = getfuncglobals(func);
+	INCREF(newglobals);
+&#9;
+	v = <span class="function">eval_code</span>((codeobject *)co, newglobals, newlocals, arg);
+&#9;
+	DECREF(newlocals);
+	DECREF(newglobals);
+&#9;
+	XDECREF(newarg);
+&#9;
+	<span class="keyword">return</span> v;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">apply_subscript</span>(v, w)
+	object *v, *w;
+{
+	typeobject *tp = v-&gt;ob_type;
+	<span class="keyword">if</span> (tp-&gt;tp_as_sequence == <span class="literal">NULL</span> &amp;&amp; tp-&gt;tp_as_mapping == <span class="literal">NULL</span>) {
+		err_setstr(TypeError, <span class="literal">"unsubscriptable object"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	<span class="keyword">if</span> (tp-&gt;tp_as_sequence != <span class="literal">NULL</span>) {
+		<span class="keyword">int</span> i;
+		<span class="keyword">if</span> (!is_intobject(w)) {
+			err_setstr(TypeError, <span class="literal">"sequence subscript not int"</span>);
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		}
+		i = getintvalue(w);
+		<span class="keyword">return</span> (*tp-&gt;tp_as_sequence-&gt;sq_item)(v, i);
+	}
+	<span class="keyword">return</span> (*tp-&gt;tp_as_mapping-&gt;mp_subscript)(v, w);
+}
+
+<span class="keyword">static</span> object *
+<span class="function">loop_subscript</span>(v, w)
+	object *v, *w;
+{
+	sequence_methods *sq = v-&gt;ob_type-&gt;tp_as_sequence;
+	<span class="keyword">int</span> i, n;
+	<span class="keyword">if</span> (sq == <span class="literal">NULL</span>) {
+		err_setstr(TypeError, <span class="literal">"loop over non-sequence"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	i = getintvalue(w);
+	n = (*sq-&gt;sq_length)(v);
+	<span class="keyword">if</span> (i &gt;= n)
+		<span class="keyword">return</span> <span class="literal">NULL</span>; <span class="comment">/* End of loop */</span>
+	<span class="keyword">return</span> (*sq-&gt;sq_item)(v, i);
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">slice_index</span>(v, isize, pi)
+	object *v;
+	<span class="keyword">int</span> isize;
+	<span class="keyword">int</span> *pi;
+{
+	<span class="keyword">if</span> (v != <span class="literal">NULL</span>) {
+		<span class="keyword">if</span> (!is_intobject(v)) {
+			err_setstr(TypeError, <span class="literal">"slice index must be int"</span>);
+			<span class="keyword">return</span> <span class="literal">-1</span>;
+		}
+		*pi = getintvalue(v);
+		<span class="keyword">if</span> (*pi &lt; <span class="literal">0</span>)
+			*pi += isize;
+	}
+	<span class="keyword">return</span> <span class="literal">0</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">apply_slice</span>(u, v, w) <span class="comment">/* return u[v:w] */</span>
+	object *u, *v, *w;
+{
+	typeobject *tp = u-&gt;ob_type;
+	<span class="keyword">int</span> ilow, ihigh, isize;
+	<span class="keyword">if</span> (tp-&gt;tp_as_sequence == <span class="literal">NULL</span>) {
+		err_setstr(TypeError, <span class="literal">"only sequences can be sliced"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	ilow = <span class="literal">0</span>;
+	isize = ihigh = (*tp-&gt;tp_as_sequence-&gt;sq_length)(u);
+	<span class="keyword">if</span> (<span class="function">slice_index</span>(v, isize, &amp;ilow) != <span class="literal">0</span>)
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	<span class="keyword">if</span> (<span class="function">slice_index</span>(w, isize, &amp;ihigh) != <span class="literal">0</span>)
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	<span class="keyword">return</span> (*tp-&gt;tp_as_sequence-&gt;sq_slice)(u, ilow, ihigh);
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">assign_subscript</span>(w, key, v) <span class="comment">/* w[key] = v */</span>
+	object *w;
+	object *key;
+	object *v;
+{
+	typeobject *tp = w-&gt;ob_type;
+	sequence_methods *sq;
+	mapping_methods *mp;
+	<span class="keyword">int</span> (*func)();
+	<span class="keyword">if</span> ((sq = tp-&gt;tp_as_sequence) != <span class="literal">NULL</span> &amp;&amp;
+			(func = sq-&gt;sq_ass_item) != <span class="literal">NULL</span>) {
+		<span class="keyword">if</span> (!is_intobject(key)) {
+			err_setstr(TypeError,
+				<span class="literal">"sequence subscript must be integer"</span>);
+			<span class="keyword">return</span> <span class="literal">-1</span>;
+		}
+		<span class="keyword">else</span>
+			<span class="keyword">return</span> (*func)(w, (<span class="keyword">int</span>)getintvalue(key), v);
+	}
+	<span class="keyword">else</span> <span class="keyword">if</span> ((mp = tp-&gt;tp_as_mapping) != <span class="literal">NULL</span> &amp;&amp;
+			(func = mp-&gt;mp_ass_subscript) != <span class="literal">NULL</span>) {
+		<span class="keyword">return</span> (*func)(w, key, v);
+	}
+	<span class="keyword">else</span> {
+		err_setstr(TypeError,
+				<span class="literal">"can't assign to this subscripted object"</span>);
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	}
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">assign_slice</span>(u, v, w, x) <span class="comment">/* u[v:w] = x */</span>
+	object *u, *v, *w, *x;
+{
+	sequence_methods *sq = u-&gt;ob_type-&gt;tp_as_sequence;
+	<span class="keyword">int</span> ilow, ihigh, isize;
+	<span class="keyword">if</span> (sq == <span class="literal">NULL</span>) {
+		err_setstr(TypeError, <span class="literal">"assign to slice of non-sequence"</span>);
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	}
+	<span class="keyword">if</span> (sq == <span class="literal">NULL</span> || sq-&gt;sq_ass_slice == <span class="literal">NULL</span>) {
+		err_setstr(TypeError, <span class="literal">"unassignable slice"</span>);
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	}
+	ilow = <span class="literal">0</span>;
+	isize = ihigh = (*sq-&gt;sq_length)(u);
+	<span class="keyword">if</span> (<span class="function">slice_index</span>(v, isize, &amp;ilow) != <span class="literal">0</span>)
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	<span class="keyword">if</span> (<span class="function">slice_index</span>(w, isize, &amp;ihigh) != <span class="literal">0</span>)
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	<span class="keyword">return</span> (*sq-&gt;sq_ass_slice)(u, ilow, ihigh, x);
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">cmp_exception</span>(err, v)
+	object *err, *v;
+{
+	<span class="keyword">if</span> (is_tupleobject(v)) {
+		<span class="keyword">int</span> i, n;
+		n = gettuplesize(v);
+		<span class="keyword">for</span> (i = <span class="literal">0</span>; i &lt; n; i++) {
+			<span class="keyword">if</span> (err == gettupleitem(v, i))
+				<span class="keyword">return</span> <span class="literal">1</span>;
+		}
+		<span class="keyword">return</span> <span class="literal">0</span>;
+	}
+	<span class="keyword">return</span> err == v;
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">cmp_member</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">int</span> i, n, cmp;
+	object *x;
+	sequence_methods *sq;
+	<span class="comment">/* Special case for char in string */</span>
+	<span class="keyword">if</span> (is_stringobject(w)) {
+		<span class="keyword">register</span> <span class="keyword">char</span> *s, *end;
+		<span class="keyword">register</span> <span class="keyword">char</span> c;
+		<span class="keyword">if</span> (!is_stringobject(v) || getstringsize(v) != <span class="literal">1</span>) {
+			err_setstr(TypeError,
+			    <span class="literal">"string member test needs char left operand"</span>);
+			<span class="keyword">return</span> <span class="literal">-1</span>;
+		}
+		c = getstringvalue(v)[<span class="literal">0</span>];
+		s = getstringvalue(w);
+		end = s + getstringsize(w);
+		<span class="keyword">while</span> (s &lt; end) {
+			<span class="keyword">if</span> (c == *s++)
+				<span class="keyword">return</span> <span class="literal">1</span>;
+		}
+		<span class="keyword">return</span> <span class="literal">0</span>;
+	}
+	sq = w-&gt;ob_type-&gt;tp_as_sequence;
+	<span class="keyword">if</span> (sq == <span class="literal">NULL</span>) {
+		err_setstr(TypeError,
+			<span class="literal">"'in' or 'not in' needs sequence right argument"</span>);
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	}
+	n = (*sq-&gt;sq_length)(w);
+	<span class="keyword">for</span> (i = <span class="literal">0</span>; i &lt; n; i++) {
+		x = (*sq-&gt;sq_item)(w, i);
+		cmp = cmpobject(v, x);
+		XDECREF(x);
+		<span class="keyword">if</span> (cmp == <span class="literal">0</span>)
+			<span class="keyword">return</span> <span class="literal">1</span>;
+	}
+	<span class="keyword">return</span> <span class="literal">0</span>;
+}
+
+<span class="keyword">static</span> object *
+<span class="function">cmp_outcome</span>(op, v, w)
+	<span class="keyword">enum</span> cmp_op op;
+	<span class="keyword">register</span> object *v;
+	<span class="keyword">register</span> object *w;
+{
+	<span class="keyword">register</span> <span class="keyword">int</span> cmp;
+	<span class="keyword">register</span> <span class="keyword">int</span> res = <span class="literal">0</span>;
+	<span class="keyword">switch</span> (op) {
+	<span class="keyword">case</span> IS:
+	<span class="keyword">case</span> IS_NOT:
+		res = (v == w);
+		<span class="keyword">if</span> (op == IS_NOT)
+			res = !res;
+		<span class="keyword">break</span>;
+	<span class="keyword">case</span> IN:
+	<span class="keyword">case</span> NOT_IN:
+		res = <span class="function">cmp_member</span>(v, w);
+		<span class="keyword">if</span> (res &lt; <span class="literal">0</span>)
+			<span class="keyword">return</span> <span class="literal">NULL</span>;
+		<span class="keyword">if</span> (op == NOT_IN)
+			res = !res;
+		<span class="keyword">break</span>;
+	<span class="keyword">case</span> EXC_MATCH:
+		res = <span class="function">cmp_exception</span>(v, w);
+		<span class="keyword">break</span>;
+	<span class="keyword">default</span>:
+		cmp = cmpobject(v, w);
+		<span class="keyword">switch</span> (op) {
+		<span class="keyword">case</span> LT: res = cmp &lt;  <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="keyword">case</span> LE: res = cmp &lt;= <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="keyword">case</span> EQ: res = cmp == <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="keyword">case</span> NE: res = cmp != <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="keyword">case</span> GT: res = cmp &gt;  <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="keyword">case</span> GE: res = cmp &gt;= <span class="literal">0</span>; <span class="keyword">break</span>;
+		<span class="comment">/* XXX no default? (res is initialized to 0 though) */</span>
+		}
+	}
+	v = res ? True : False;
+	INCREF(v);
+	<span class="keyword">return</span> v;
+}
+
+<span class="keyword">static</span> <span class="keyword">int</span>
+<span class="function">import_from</span>(locals, v, name)
+	object *locals;
+	object *v;
+	<span class="keyword">char</span> *name;
+{
+	object *w, *x;
+	w = getmoduledict(v);
+	<span class="keyword">if</span> (name[<span class="literal">0</span>] == <span class="literal">'*'</span>) {
+		<span class="keyword">int</span> i;
+		<span class="keyword">int</span> n = getdictsize(w);
+		<span class="keyword">for</span> (i = <span class="literal">0</span>; i &lt; n; i++) {
+			name = getdictkey(w, i);
+			<span class="keyword">if</span> (name == <span class="literal">NULL</span> || name[<span class="literal">0</span>] == <span class="literal">'_'</span>)
+				<span class="keyword">continue</span>;
+			x = dictlookup(w, name);
+			<span class="keyword">if</span> (x == <span class="literal">NULL</span>) {
+				<span class="comment">/* XXX can't happen? */</span>
+				err_setstr(NameError, name);
+				<span class="keyword">return</span> <span class="literal">-1</span>;
+			}
+			<span class="keyword">if</span> (dictinsert(locals, name, x) != <span class="literal">0</span>)
+				<span class="keyword">return</span> <span class="literal">-1</span>;
+		}
+		<span class="keyword">return</span> <span class="literal">0</span>;
+	}
+	<span class="keyword">else</span> {
+		x = dictlookup(w, name);
+		<span class="keyword">if</span> (x == <span class="literal">NULL</span>) {
+			err_setstr(NameError, name);
+			<span class="keyword">return</span> <span class="literal">-1</span>;
+		}
+		<span class="keyword">else</span>
+			<span class="keyword">return</span> dictinsert(locals, name, x);
+	}
+}
+
+<span class="keyword">static</span> object *
+<span class="function">build_class</span>(v, w)
+	object *v; <span class="comment">/* None or tuple containing base classes */</span>
+	object *w; <span class="comment">/* dictionary */</span>
+{
+	<span class="keyword">if</span> (is_tupleobject(v)) {
+		<span class="keyword">int</span> i;
+		<span class="keyword">for</span> (i = gettuplesize(v); --i &gt;= <span class="literal">0</span>; ) {
+			object *x = gettupleitem(v, i);
+			<span class="keyword">if</span> (!is_classobject(x)) {
+				err_setstr(TypeError,
+					<span class="literal">"base is not a class object"</span>);
+				<span class="keyword">return</span> <span class="literal">NULL</span>;
+			}
+		}
+	}
+	<span class="keyword">else</span> {
+		v = <span class="literal">NULL</span>;
+	}
+	<span class="keyword">if</span> (!is_dictobject(w)) {
+		err_setstr(SystemError, <span class="literal">"build_class with non-dictionary"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	<span class="keyword">return</span> newclassobject(v, w);
+}
+
+
+<span class="comment">/* Status code for main loop (reason for stack unwind) */</span>
+
+<span class="keyword">enum</span> why_code {
+		WHY_NOT,	<span class="comment">/* No error */</span>
+		WHY_EXCEPTION,	<span class="comment">/* Exception occurred */</span>
+		WHY_RERAISE,	<span class="comment">/* Exception re-raised by 'finally' */</span>
+		WHY_RETURN,	<span class="comment">/* 'return' statement */</span>
+		WHY_BREAK	<span class="comment">/* 'break' statement */</span>
+};
+
+<span class="comment">/* Interpreter main loop */</span>
+
+object *
+<span class="function">eval_code</span>(co, globals, locals, arg)
+	codeobject *co;
+	object *globals;
+	object *locals;
+	object *arg;
+{
+	<span class="keyword">register</span> <span class="keyword">unsigned</span> <span class="keyword">char</span> *next_instr;
+	<span class="keyword">register</span> <span class="keyword">int</span> opcode;	<span class="comment">/* Current opcode */</span>
+	<span class="keyword">register</span> <span class="keyword">int</span> oparg;	<span class="comment">/* Current opcode argument, if any */</span>
+	<span class="keyword">register</span> object **stack_pointer;
+	<span class="keyword">register</span> <span class="keyword">enum</span> why_code why; <span class="comment">/* Reason for block stack unwind */</span>
+	<span class="keyword">register</span> <span class="keyword">int</span> err;	<span class="comment">/* Error status -- nonzero if error */</span>
+	<span class="keyword">register</span> object *x;	<span class="comment">/* Result object -- NULL if error */</span>
+	<span class="keyword">register</span> object *v;	<span class="comment">/* Temporary objects popped off stack */</span>
+	<span class="keyword">register</span> object *w;
+	<span class="keyword">register</span> object *u;
+	<span class="keyword">register</span> object *t;
+	<span class="keyword">register</span> frameobject *f; <span class="comment">/* Current frame */</span>
+	<span class="keyword">int</span> lineno;		<span class="comment">/* Current line number */</span>
+	object *retval;		<span class="comment">/* Return value iff why == WHY_RETURN */</span>
+	<span class="keyword">char</span> *name;		<span class="comment">/* Name used by some instructions */</span>
+	<span class="keyword">FILE</span> *fp;		<span class="comment">/* Used by print operations */</span>
+<span class="directive">#ifdef TRACE</span>
+	<span class="keyword">int</span> trace = dictlookup(globals, <span class="literal">"__trace__"</span>) != <span class="literal">NULL</span>;
+<span class="directive">#endif</span>
+
+<span class="comment">/* Code access macros */</span>
+
+<span class="directive">#define GETCONST(i)	Getconst(f, i)</span>
+<span class="directive">#define GETNAME(i)	Getname(f, i)</span>
+<span class="directive">#define FIRST_INSTR()	(GETUSTRINGVALUE(f-&gt;f_code-&gt;co_code))</span>
+<span class="directive">#define INSTR_OFFSET()	(next_instr - FIRST_INSTR())</span>
+<span class="directive">#define NEXTOP()	(*next_instr++)</span>
+<span class="directive">#define NEXTARG()	(next_instr += 2, (next_instr[-1]&lt;&lt;8) + next_instr[-2])</span>
+<span class="directive">#define JUMPTO(x)	(next_instr = FIRST_INSTR() + (x))</span>
+<span class="directive">#define JUMPBY(x)	(next_instr += (x))</span>
+
+<span class="comment">/* Stack manipulation macros */</span>
+
+<span class="directive">#define STACK_LEVEL()	(stack_pointer - f-&gt;f_valuestack)</span>
+<span class="directive">#define EMPTY()		(STACK_LEVEL() == 0)</span>
+<span class="directive">#define TOP()		(stack_pointer[-1])</span>
+<span class="directive">#define BASIC_PUSH(v)	(*stack_pointer++ = (v))</span>
+<span class="directive">#define BASIC_POP()	(*--stack_pointer)</span>
+
+<span class="directive">#ifdef TRACE</span>
+<span class="directive">#define PUSH(v)		(BASIC_PUSH(v), trace &amp;&amp; prtrace(TOP(), "push"))</span>
+<span class="directive">#define POP()		(trace &amp;&amp; prtrace(TOP(), "pop"), BASIC_POP())</span>
+<span class="directive">#else</span>
+<span class="directive">#define PUSH(v)		BASIC_PUSH(v)</span>
+<span class="directive">#define POP()		BASIC_POP()</span>
+<span class="directive">#endif</span>
+
+	f = newframeobject(
+			current_frame,		<span class="comment">/*back*/</span>
+			co,			<span class="comment">/*code*/</span>
+			globals,		<span class="comment">/*globals*/</span>
+			locals,			<span class="comment">/*locals*/</span>
+			<span class="literal">50</span>,			<span class="comment">/*nvalues*/</span>
+			<span class="literal">20</span>);			<span class="comment">/*nblocks*/</span>
+	<span class="keyword">if</span> (f == <span class="literal">NULL</span>)
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+&#9;
+	current_frame = f;
+&#9;
+	next_instr = GETUSTRINGVALUE(f-&gt;f_code-&gt;co_code);
+&#9;
+	stack_pointer = f-&gt;f_valuestack;
+&#9;
+	<span class="keyword">if</span> (arg != <span class="literal">NULL</span>) {
+		INCREF(arg);
+		PUSH(arg);
+	}
+&#9;
+	why = WHY_NOT;
+	err = <span class="literal">0</span>;
+	x = None;	<span class="comment">/* Not a reference, just anything non-NULL */</span>
+	lineno = <span class="literal">-1</span>;
+&#9;
+	<span class="keyword">for</span> (;;) {
+		<span class="keyword">static</span> ticker;
+&#9;&#9;
+		<span class="comment">/* Do periodic things */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (--ticker &lt; <span class="literal">0</span>) {
+			ticker = <span class="literal">100</span>;
+			<span class="keyword">if</span> (intrcheck()) {
+				err_set(KeyboardInterrupt);
+				why = WHY_EXCEPTION;
+				tb_here(f, INSTR_OFFSET(), lineno);
+				<span class="keyword">break</span>;
+			}
+		}
+&#9;&#9;
+		<span class="comment">/* Extract opcode and argument */</span>
+&#9;&#9;
+		opcode = NEXTOP();
+		<span class="keyword">if</span> (HAS_ARG(opcode))
+			oparg = NEXTARG();
+
+<span class="directive">#ifdef TRACE</span>
+		<span class="comment">/* Instruction tracing */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (trace) {
+			<span class="keyword">if</span> (HAS_ARG(opcode)) {
+				printf(<span class="literal">"%d: %d, %d\n"</span>,
+					(<span class="keyword">int</span>) (INSTR_OFFSET() - <span class="literal">3</span>),
+					opcode, oparg);
+			}
+			<span class="keyword">else</span> {
+				printf(<span class="literal">"%d: %d\n"</span>,
+					(<span class="keyword">int</span>) (INSTR_OFFSET() - <span class="literal">1</span>), opcode);
+			}
+		}
+<span class="directive">#endif</span>
+
+		<span class="comment">/* Main switch on opcode */</span>
+&#9;&#9;
+		<span class="keyword">switch</span> (opcode) {
+&#9;&#9;
+		<span class="comment">/* BEWARE!
+		   It is essential that any operation that fails sets either
+		   x to NULL, err to nonzero, or why to anything but WHY_NOT,
+		   and that no operation that succeeds does this! */</span>
+&#9;&#9;
+		<span class="comment">/* case STOP_CODE: this is an error! */</span>
+&#9;&#9;
+		<span class="keyword">case</span> POP_TOP:
+			v = POP();
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> ROT_TWO:
+			v = POP();
+			w = POP();
+			PUSH(v);
+			PUSH(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> ROT_THREE:
+			v = POP();
+			w = POP();
+			x = POP();
+			PUSH(v);
+			PUSH(x);
+			PUSH(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> DUP_TOP:
+			v = TOP();
+			INCREF(v);
+			PUSH(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNARY_POSITIVE:
+			v = POP();
+			x = <span class="function">pos</span>(v);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNARY_NEGATIVE:
+			v = POP();
+			x = <span class="function">neg</span>(v);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNARY_NOT:
+			v = POP();
+			x = <span class="function">not</span>(v);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNARY_CONVERT:
+			v = POP();
+			x = reprobject(v);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNARY_CALL:
+			v = POP();
+			<span class="keyword">if</span> (is_classmethodobject(v) || is_funcobject(v))
+				x = <span class="function">call_function</span>(v, (object *)<span class="literal">NULL</span>);
+			<span class="keyword">else</span>
+				x = <span class="function">call_builtin</span>(v, (object *)<span class="literal">NULL</span>);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_MULTIPLY:
+			w = POP();
+			v = POP();
+			x = <span class="function">mul</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_DIVIDE:
+			w = POP();
+			v = POP();
+			x = <span class="function">divide</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_MODULO:
+			w = POP();
+			v = POP();
+			x = <span class="function">rem</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_ADD:
+			w = POP();
+			v = POP();
+			x = <span class="function">add</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_SUBTRACT:
+			w = POP();
+			v = POP();
+			x = <span class="function">sub</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_SUBSCR:
+			w = POP();
+			v = POP();
+			x = <span class="function">apply_subscript</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BINARY_CALL:
+			w = POP();
+			v = POP();
+			<span class="keyword">if</span> (is_classmethodobject(v) || is_funcobject(v))
+				x = <span class="function">call_function</span>(v, w);
+			<span class="keyword">else</span>
+				x = <span class="function">call_builtin</span>(v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> SLICE+<span class="literal">0</span>:
+		<span class="keyword">case</span> SLICE+<span class="literal">1</span>:
+		<span class="keyword">case</span> SLICE+<span class="literal">2</span>:
+		<span class="keyword">case</span> SLICE+<span class="literal">3</span>:
+			<span class="keyword">if</span> ((opcode-SLICE) &amp; <span class="literal">2</span>)
+				w = POP();
+			<span class="keyword">else</span>
+				w = <span class="literal">NULL</span>;
+			<span class="keyword">if</span> ((opcode-SLICE) &amp; <span class="literal">1</span>)
+				v = POP();
+			<span class="keyword">else</span>
+				v = <span class="literal">NULL</span>;
+			u = POP();
+			x = <span class="function">apply_slice</span>(u, v, w);
+			DECREF(u);
+			XDECREF(v);
+			XDECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> STORE_SLICE+<span class="literal">0</span>:
+		<span class="keyword">case</span> STORE_SLICE+<span class="literal">1</span>:
+		<span class="keyword">case</span> STORE_SLICE+<span class="literal">2</span>:
+		<span class="keyword">case</span> STORE_SLICE+<span class="literal">3</span>:
+			<span class="keyword">if</span> ((opcode-STORE_SLICE) &amp; <span class="literal">2</span>)
+				w = POP();
+			<span class="keyword">else</span>
+				w = <span class="literal">NULL</span>;
+			<span class="keyword">if</span> ((opcode-STORE_SLICE) &amp; <span class="literal">1</span>)
+				v = POP();
+			<span class="keyword">else</span>
+				v = <span class="literal">NULL</span>;
+			u = POP();
+			t = POP();
+			err = <span class="function">assign_slice</span>(u, v, w, t); <span class="comment">/* u[v:w] = t */</span>
+			DECREF(t);
+			DECREF(u);
+			XDECREF(v);
+			XDECREF(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> DELETE_SLICE+<span class="literal">0</span>:
+		<span class="keyword">case</span> DELETE_SLICE+<span class="literal">1</span>:
+		<span class="keyword">case</span> DELETE_SLICE+<span class="literal">2</span>:
+		<span class="keyword">case</span> DELETE_SLICE+<span class="literal">3</span>:
+			<span class="keyword">if</span> ((opcode-DELETE_SLICE) &amp; <span class="literal">2</span>)
+				w = POP();
+			<span class="keyword">else</span>
+				w = <span class="literal">NULL</span>;
+			<span class="keyword">if</span> ((opcode-DELETE_SLICE) &amp; <span class="literal">1</span>)
+				v = POP();
+			<span class="keyword">else</span>
+				v = <span class="literal">NULL</span>;
+			u = POP();
+			err = <span class="function">assign_slice</span>(u, v, w, (object *)<span class="literal">NULL</span>);
+							<span class="comment">/* del u[v:w] */</span>
+			DECREF(u);
+			XDECREF(v);
+			XDECREF(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> STORE_SUBSCR:
+			w = POP();
+			v = POP();
+			u = POP();
+			<span class="comment">/* v[w] = u */</span>
+			err = <span class="function">assign_subscript</span>(v, w, u);
+			DECREF(u);
+			DECREF(v);
+			DECREF(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> DELETE_SUBSCR:
+			w = POP();
+			v = POP();
+			<span class="comment">/* del v[w] */</span>
+			err = <span class="function">assign_subscript</span>(v, w, (object *)<span class="literal">NULL</span>);
+			DECREF(v);
+			DECREF(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> PRINT_EXPR:
+			v = POP();
+			fp = sysgetfile(<span class="literal">"stdout"</span>, stdout);
+			<span class="comment">/* Print value except if procedure result */</span>
+			<span class="keyword">if</span> (v != None) {
+				<span class="function">flushline</span>();
+				printobject(v, fp, <span class="literal">0</span>);
+				fprintf(fp, <span class="literal">"\n"</span>);
+			}
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> PRINT_ITEM:
+			v = POP();
+			fp = sysgetfile(<span class="literal">"stdout"</span>, stdout);
+			<span class="keyword">if</span> (needspace)
+				fprintf(fp, <span class="literal">"</span> <span class="literal">"</span>);
+			<span class="keyword">if</span> (is_stringobject(v)) {
+				<span class="keyword">char</span> *s = getstringvalue(v);
+				<span class="keyword">int</span> len = getstringsize(v);
+				fwrite(s, <span class="literal">1</span>, len, fp);
+				<span class="keyword">if</span> (len &gt; <span class="literal">0</span> &amp;&amp; s[len<span class="literal">-1</span>] == <span class="literal">'\n'</span>)
+					needspace = <span class="literal">0</span>;
+				<span class="keyword">else</span>
+					needspace = <span class="literal">1</span>;
+			}
+			<span class="keyword">else</span> {
+				printobject(v, fp, <span class="literal">0</span>);
+				needspace = <span class="literal">1</span>;
+			}
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> PRINT_NEWLINE:
+			fp = sysgetfile(<span class="literal">"stdout"</span>, stdout);
+			fprintf(fp, <span class="literal">"\n"</span>);
+			needspace = <span class="literal">0</span>;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BREAK_LOOP:
+			why = WHY_BREAK;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> RAISE_EXCEPTION:
+			v = POP();
+			w = POP();
+			<span class="keyword">if</span> (!is_stringobject(w))
+				err_setstr(TypeError,
+					<span class="literal">"exceptions must be strings"</span>);
+			<span class="keyword">else</span>
+				err_setval(w, v);
+			DECREF(v);
+			DECREF(w);
+			why = WHY_EXCEPTION;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> LOAD_LOCALS:
+			v = f-&gt;f_locals;
+			INCREF(v);
+			PUSH(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> RETURN_VALUE:
+			retval = POP();
+			why = WHY_RETURN;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> REQUIRE_ARGS:
+			<span class="keyword">if</span> (EMPTY()) {
+				err_setstr(TypeError,
+					<span class="literal">"function expects argument(s)"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> REFUSE_ARGS:
+			<span class="keyword">if</span> (!EMPTY()) {
+				err_setstr(TypeError,
+					<span class="literal">"function expects no argument(s)"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BUILD_FUNCTION:
+			v = POP();
+			x = newfuncobject(v, f-&gt;f_globals);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> POP_BLOCK:
+			{
+				block *b = pop_block(f);
+				<span class="keyword">while</span> (STACK_LEVEL() &gt; b-&gt;b_level) {
+					v = POP();
+					DECREF(v);
+				}
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> END_FINALLY:
+			v = POP();
+			<span class="keyword">if</span> (is_intobject(v)) {
+				why = (<span class="keyword">enum</span> why_code) getintvalue(v);
+				<span class="keyword">if</span> (why == WHY_RETURN)
+					retval = POP();
+			}
+			<span class="keyword">else</span> <span class="keyword">if</span> (is_stringobject(v)) {
+				w = POP();
+				err_setval(v, w);
+				DECREF(w);
+				w = POP();
+				tb_store(w);
+				DECREF(w);
+				why = WHY_RERAISE;
+			}
+			<span class="keyword">else</span> <span class="keyword">if</span> (v != None) {
+				err_setstr(SystemError,
+					<span class="literal">"'finally' pops bad exception"</span>);
+				why = WHY_EXCEPTION;
+			}
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BUILD_CLASS:
+			w = POP();
+			v = POP();
+			x = <span class="function">build_class</span>(v, w);
+			PUSH(x);
+			DECREF(v);
+			DECREF(w);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> STORE_NAME:
+			name = GETNAME(oparg);
+			v = POP();
+			err = dictinsert(f-&gt;f_locals, name, v);
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> DELETE_NAME:
+			name = GETNAME(oparg);
+			<span class="keyword">if</span> ((err = dictremove(f-&gt;f_locals, name)) != <span class="literal">0</span>)
+				err_setstr(NameError, name);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNPACK_TUPLE:
+			v = POP();
+			<span class="keyword">if</span> (!is_tupleobject(v)) {
+				err_setstr(TypeError, <span class="literal">"unpack non-tuple"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">else</span> <span class="keyword">if</span> (gettuplesize(v) != oparg) {
+				err_setstr(RuntimeError,
+					<span class="literal">"unpack tuple of wrong size"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">else</span> {
+				<span class="keyword">for</span> (; --oparg &gt;= <span class="literal">0</span>; ) {
+					w = gettupleitem(v, oparg);
+					INCREF(w);
+					PUSH(w);
+				}
+			}
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> UNPACK_LIST:
+			v = POP();
+			<span class="keyword">if</span> (!is_listobject(v)) {
+				err_setstr(TypeError, <span class="literal">"unpack non-list"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">else</span> <span class="keyword">if</span> (getlistsize(v) != oparg) {
+				err_setstr(RuntimeError,
+					<span class="literal">"unpack list of wrong size"</span>);
+				why = WHY_EXCEPTION;
+			}
+			<span class="keyword">else</span> {
+				<span class="keyword">for</span> (; --oparg &gt;= <span class="literal">0</span>; ) {
+					w = getlistitem(v, oparg);
+					INCREF(w);
+					PUSH(w);
+				}
+			}
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> STORE_ATTR:
+			name = GETNAME(oparg);
+			v = POP();
+			u = POP();
+			err = setattr(v, name, u); <span class="comment">/* v.name = u */</span>
+			DECREF(v);
+			DECREF(u);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> DELETE_ATTR:
+			name = GETNAME(oparg);
+			v = POP();
+			err = setattr(v, name, (object *)<span class="literal">NULL</span>);
+							<span class="comment">/* del v.name */</span>
+			DECREF(v);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> LOAD_CONST:
+			x = GETCONST(oparg);
+			INCREF(x);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> LOAD_NAME:
+			name = GETNAME(oparg);
+			x = dictlookup(f-&gt;f_locals, name);
+			<span class="keyword">if</span> (x == <span class="literal">NULL</span>) {
+				x = dictlookup(f-&gt;f_globals, name);
+				<span class="keyword">if</span> (x == <span class="literal">NULL</span>)
+					x = getbuiltin(name);
+			}
+			<span class="keyword">if</span> (x == <span class="literal">NULL</span>)
+				err_setstr(NameError, name);
+			<span class="keyword">else</span>
+				INCREF(x);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BUILD_TUPLE:
+			x = newtupleobject(oparg);
+			<span class="keyword">if</span> (x != <span class="literal">NULL</span>) {
+				<span class="keyword">for</span> (; --oparg &gt;= <span class="literal">0</span>;) {
+					w = POP();
+					err = settupleitem(x, oparg, w);
+					<span class="keyword">if</span> (err != <span class="literal">0</span>)
+						<span class="keyword">break</span>;
+				}
+				PUSH(x);
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BUILD_LIST:
+			x =  newlistobject(oparg);
+			<span class="keyword">if</span> (x != <span class="literal">NULL</span>) {
+				<span class="keyword">for</span> (; --oparg &gt;= <span class="literal">0</span>;) {
+					w = POP();
+					err = setlistitem(x, oparg, w);
+					<span class="keyword">if</span> (err != <span class="literal">0</span>)
+						<span class="keyword">break</span>;
+				}
+				PUSH(x);
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> BUILD_MAP:
+			x = newdictobject();
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> LOAD_ATTR:
+			name = GETNAME(oparg);
+			v = POP();
+			x = getattr(v, name);
+			DECREF(v);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> COMPARE_OP:
+			w = POP();
+			v = POP();
+			x = <span class="function">cmp_outcome</span>((<span class="keyword">enum</span> cmp_op)oparg, v, w);
+			DECREF(v);
+			DECREF(w);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> IMPORT_NAME:
+			name = GETNAME(oparg);
+			x = import_module(name);
+			XINCREF(x);
+			PUSH(x);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> IMPORT_FROM:
+			name = GETNAME(oparg);
+			v = TOP();
+			err = <span class="function">import_from</span>(f-&gt;f_locals, v, name);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> JUMP_FORWARD:
+			JUMPBY(oparg);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> JUMP_IF_FALSE:
+			<span class="keyword">if</span> (!<span class="function">testbool</span>(TOP()))
+				JUMPBY(oparg);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> JUMP_IF_TRUE:
+			<span class="keyword">if</span> (<span class="function">testbool</span>(TOP()))
+				JUMPBY(oparg);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> JUMP_ABSOLUTE:
+			JUMPTO(oparg);
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> FOR_LOOP:
+			<span class="comment">/* for v in s: ...
+			   On entry: stack contains s, i.
+			   On exit: stack contains s, i+1, s[i];
+			   but if loop exhausted:
+			   &#9;s, i are popped, and we jump */</span>
+			w = POP(); <span class="comment">/* Loop index */</span>
+			v = POP(); <span class="comment">/* Sequence object */</span>
+			u = <span class="function">loop_subscript</span>(v, w);
+			<span class="keyword">if</span> (u != <span class="literal">NULL</span>) {
+				PUSH(v);
+				x = newintobject(getintvalue(w)+<span class="literal">1</span>);
+				PUSH(x);
+				DECREF(w);
+				PUSH(u);
+			}
+			<span class="keyword">else</span> {
+				DECREF(v);
+				DECREF(w);
+				<span class="comment">/* A NULL can mean "s exhausted"
+				   but also an error: */</span>
+				<span class="keyword">if</span> (err_occurred())
+					why = WHY_EXCEPTION;
+				<span class="keyword">else</span>
+					JUMPBY(oparg);
+			}
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> SETUP_LOOP:
+		<span class="keyword">case</span> SETUP_EXCEPT:
+		<span class="keyword">case</span> SETUP_FINALLY:
+			setup_block(f, opcode, INSTR_OFFSET() + oparg,
+						STACK_LEVEL());
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">case</span> SET_LINENO:
+<span class="directive">#ifdef TRACE</span>
+			<span class="keyword">if</span> (trace)
+				printf(<span class="literal">"--- Line %d ---\n"</span>, oparg);
+<span class="directive">#endif</span>
+			lineno = oparg;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		<span class="keyword">default</span>:
+			fprintf(stderr,
+				<span class="literal">"XXX lineno: %d, opcode: %d\n"</span>,
+				lineno, opcode);
+			err_setstr(SystemError, <span class="literal">"eval_code: unknown opcode"</span>);
+			why = WHY_EXCEPTION;
+			<span class="keyword">break</span>;
+&#9;&#9;
+		} <span class="comment">/* switch */</span>
+
+&#9;&#9;
+		<span class="comment">/* Quickly continue if no error occurred */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (why == WHY_NOT) {
+			<span class="keyword">if</span> (err == <span class="literal">0</span> &amp;&amp; x != <span class="literal">NULL</span>)
+				<span class="keyword">continue</span>; <span class="comment">/* Normal, fast path */</span>
+			why = WHY_EXCEPTION;
+			x = None;
+			err = <span class="literal">0</span>;
+		}
+
+<span class="directive">#ifndef NDEBUG</span>
+		<span class="comment">/* Double-check exception status */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (why == WHY_EXCEPTION || why == WHY_RERAISE) {
+			<span class="keyword">if</span> (!err_occurred()) {
+				fprintf(stderr, <span class="literal">"XXX ghost error\n"</span>);
+				err_setstr(SystemError, <span class="literal">"ghost error"</span>);
+				why = WHY_EXCEPTION;
+			}
+		}
+		<span class="keyword">else</span> {
+			<span class="keyword">if</span> (err_occurred()) {
+				fprintf(stderr, <span class="literal">"XXX undetected error\n"</span>);
+				why = WHY_EXCEPTION;
+			}
+		}
+<span class="directive">#endif</span>
+
+		<span class="comment">/* Log traceback info if this is a real exception */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (why == WHY_EXCEPTION) {
+			<span class="keyword">int</span> lasti = INSTR_OFFSET() - <span class="literal">1</span>;
+			<span class="keyword">if</span> (HAS_ARG(opcode))
+				lasti -= <span class="literal">2</span>;
+			tb_here(f, lasti, lineno);
+		}
+&#9;&#9;
+		<span class="comment">/* For the rest, treat WHY_RERAISE as WHY_EXCEPTION */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (why == WHY_RERAISE)
+			why = WHY_EXCEPTION;
+
+		<span class="comment">/* Unwind stacks if a (pseudo) exception occurred */</span>
+&#9;&#9;
+		<span class="keyword">while</span> (why != WHY_NOT &amp;&amp; f-&gt;f_iblock &gt; <span class="literal">0</span>) {
+			block *b = pop_block(f);
+			<span class="keyword">while</span> (STACK_LEVEL() &gt; b-&gt;b_level) {
+				v = POP();
+				XDECREF(v);
+			}
+			<span class="keyword">if</span> (b-&gt;b_type == SETUP_LOOP &amp;&amp; why == WHY_BREAK) {
+				why = WHY_NOT;
+				JUMPTO(b-&gt;b_handler);
+				<span class="keyword">break</span>;
+			}
+			<span class="keyword">if</span> (b-&gt;b_type == SETUP_FINALLY ||
+					b-&gt;b_type == SETUP_EXCEPT &amp;&amp;
+					why == WHY_EXCEPTION) {
+				<span class="keyword">if</span> (why == WHY_EXCEPTION) {
+					object *exc, *val;
+					err_get(&amp;exc, &amp;val);
+					<span class="keyword">if</span> (val == <span class="literal">NULL</span>) {
+						val = None;
+						INCREF(val);
+					}
+					v = tb_fetch();
+					<span class="comment">/* Make the raw exception data
+					   available to the handler,
+					   so a program can emulate the
+					   Python main loop.  Don't do
+					   this for 'finally'. */</span>
+					<span class="keyword">if</span> (b-&gt;b_type == SETUP_EXCEPT) {
+<span class="directive">#if 0</span><span class="comment"> /* Oops, this breaks too many things */
+						sysset("exc_traceback", v);
+</span><span class="directive">#endif
+</span>						sysset(<span class="literal">"exc_value"</span>, val);
+						sysset(<span class="literal">"exc_type"</span>, exc);
+						err_clear();
+					}
+					PUSH(v);
+					PUSH(val);
+					PUSH(exc);
+				}
+				<span class="keyword">else</span> {
+					<span class="keyword">if</span> (why == WHY_RETURN)
+						PUSH(retval);
+					v = newintobject((<span class="keyword">long</span>)why);
+					PUSH(v);
+				}
+				why = WHY_NOT;
+				JUMPTO(b-&gt;b_handler);
+				<span class="keyword">break</span>;
+			}
+		} <span class="comment">/* unwind stack */</span>
+
+		<span class="comment">/* End the loop if we still have an error (or return) */</span>
+&#9;&#9;
+		<span class="keyword">if</span> (why != WHY_NOT)
+			<span class="keyword">break</span>;
+&#9;&#9;
+	} <span class="comment">/* main loop */</span>
+&#9;
+	<span class="comment">/* Pop remaining stack entries */</span>
+&#9;
+	<span class="keyword">while</span> (!EMPTY()) {
+		v = POP();
+		XDECREF(v);
+	}
+&#9;
+	<span class="comment">/* Restore previous frame and release the current one */</span>
+&#9;
+	current_frame = f-&gt;f_back;
+	DECREF(f);
+&#9;
+	<span class="keyword">if</span> (why == WHY_RETURN)
+		<span class="keyword">return</span> retval;
+	<span class="keyword">else</span>
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+}
+</code></pre>
+  </main>
+</body>
+</html>

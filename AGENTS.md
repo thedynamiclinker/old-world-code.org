@@ -41,6 +41,13 @@ and capture the live prompt. In one session enter `import os`, `import posix`,
 and `posix.getcwd`. In the other enter `x = 7`, `x**2`, and `x*x`. Reuse the
 squaring screenshot in the banner and on the Early Python page.
 
+Keep Guido's abbreviated dictionary comment and the addition routine below
+the Python banner. Keep /ceval/ to the introductory sentence and the complete
+1991 listing. Run `make ceval` with Python 3 and Pygments to render both the
+addition routine and the full listing from the same 0.9.1 source. Outside
+Root, pass `CPYTHON=/path/to/cpython` for a clone of `old-world-code/cpython`.
+Preserve the original whitespace, copyright notice and permission terms.
+
 Keep the Linux 0.01 banner at `#linux` and the console screenshots at
 `/linux-0.01/`. Build `old-world-code/linux-0.01` with `make` and boot it
 with `make qemu`. Capture the boot to the `#` prompt and a filesystem read

@@ -14,7 +14,7 @@
   </script>
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="style.css?v=creator-talks">
+  <link rel="stylesheet" href="style.css?v=ceval">
   <title>Old World Code</title>
 </head>
 <body>
@@ -103,6 +103,34 @@ README
         </div>
         <img src="assets/python-0.9.1-square.webp" width="1192" height="500" alt="" loading="lazy">
       </div>
+      <figure class="python-excerpt" id="python-source">
+        <pre class="source"><code>/* Dictionary object implementation; using a hash table */
+
+/*
+XXX Note -- although this may look professional, I didn't think very hard
+about the problem and it is possible that obvious improvements exist.
+...
+*/</code></pre>
+        <figcaption>-Guido van Rossum, 1991, <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/dictobject.c#L25-L36">source code</a> of cpython's first public beta</figcaption>
+      </figure>
+      <figure class="python-excerpt">
+        <pre class="source"><code class="language-c" id="add"><span class="keyword">static</span> object *
+<span class="function">add</span>(v, w)
+	object *v, *w;
+{
+	<span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_number != <span class="literal">NULL</span>)
+		v = (*v-&gt;ob_type-&gt;tp_as_number-&gt;nb_add)(v, w);
+	<span class="keyword">else</span> <span class="keyword">if</span> (v-&gt;ob_type-&gt;tp_as_sequence != <span class="literal">NULL</span>)
+		v = (*v-&gt;ob_type-&gt;tp_as_sequence-&gt;sq_concat)(v, w);
+	<span class="keyword">else</span> {
+		err_setstr(TypeError, <span class="literal">"+ not supported by operands"</span>);
+		<span class="keyword">return</span> <span class="literal">NULL</span>;
+	}
+	<span class="keyword">return</span> v;
+}
+</code></pre>
+        <figcaption><a href="ceval/">Read all of <code>ceval.c</code></a></figcaption>
+      </figure>
     </section>
     <section class="release" id="linux" aria-labelledby="linux-heading">
       <div class="release-banner">
