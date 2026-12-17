@@ -78,13 +78,21 @@ h3 { font-size: clamp(1.65rem, 2.55vw, 2.7rem); }
 .release-banner p { margin-top: .65rem; }
 .release-banner img, .release-screens img { width: 100%; }
 .python-excerpt { margin-top: 1.5rem; }
+.python-example { margin-top: clamp(2rem, 4vw, 3rem); }
+.python-example h3 { line-height: 1.15; text-wrap: balance; scroll-margin-top: 1rem; }
+.python-example p { margin-block: .85rem; text-wrap: pretty; }
+@media (min-width: 60rem) {
+  .python-example { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1.5rem; }
+  .python-example h3 { grid-column: 1 / -1; }
+  .python-example .source { padding: .8rem; font-size: .875rem; }
+}
 .ceval { max-width: 51rem; padding-block: clamp(1rem, 4vw, 2.5rem); }
 .ceval p { margin-bottom: 1rem; font-size: 1.1rem; text-wrap: balance; }
 .source { margin: 0; padding: 1rem; font-size: .9rem; }
-#python-source .source { white-space: pre-wrap; }
+#python-source .source, .python-example .source { white-space: pre-wrap; }
 .language-c .comment { color: var(--root-muted); }
-.language-c .keyword { color: var(--root-accent); font-weight: 600; }
-.language-c .literal { color: light-dark(#095949, #9adfc4); }
+.language-c .keyword, .language-python .prompt { color: var(--root-accent); font-weight: 600; }
+.source .literal { color: light-dark(#095949, #9adfc4); }
 .language-c .directive, .language-c .function { color: light-dark(#513e83, #cdbcff); }
 .release-screens { display: grid; gap: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .release-screens a { display: block; }

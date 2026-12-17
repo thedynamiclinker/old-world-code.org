@@ -1,4 +1,4 @@
-"""Render the two views of Python 0.9.1's ceval.c as static HTML."""
+"""Render the Python 0.9.1 C excerpts and the full ceval.c as static HTML."""
 
 from html import escape
 from itertools import groupby
@@ -28,7 +28,7 @@ def color(token):
 
 def highlight(source):
     lexer = CLexer(stripnl=False, ensurenl=False)
-    # The K&R definitions in ceval.c put each function name in column one.
+    # These K&R definitions put each function name in column one.
     lexer.add_filter("highlight", names=re.findall(r"^(\w+)\(", source, re.M))
     for style, group in groupby(lexer.get_tokens(source), color):
         text = escape("".join(value for _, value in group), quote=False)
@@ -46,8 +46,17 @@ def render(page, name, source):
     path.write_text(f"{before}{start}{html}</code>{after}")
 
 
-source = Path(sys.argv[1]).read_text()
-start = source.index("static object *\nadd(v, w)\n")
-end = source.index("\n}\n", start) + len("\n}\n")
-render("site/index.html", "add", source[start:end])
-render("site/ceval/index.html", "ceval", source)
+def routine(source, name):
+    # Include the return type above the signature and the unindented closing brace.
+    lines = source.splitlines(keepends=True)
+    signature = next(i for i, line in enumerate(lines) if line.startswith(name + "("))
+    end = lines.index("}\n", signature)
+    return "".join(lines[signature - 1:end + 1])
+
+
+src = Path(sys.argv[1])
+ceval = (src / "ceval.c").read_text()
+dictionary = (src / "dictobject.c").read_text()
+render("site/index.html", "add", routine(ceval, "add"))
+render("site/index.html", "dictinsert", routine(dictionary, "dictinsert"))
+render("site/ceval/index.html", "ceval", ceval)

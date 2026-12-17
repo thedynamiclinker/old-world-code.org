@@ -14,7 +14,7 @@
   </script>
   <script src="/assets/root-theme/theme.js?v=speech-art"></script>
   <link rel="stylesheet" href="/assets/root-theme/theme.css?v=speech-art">
-  <link rel="stylesheet" href="style.css?v=ceval">
+  <link rel="stylesheet" href="style.css?v=dictionary-keys">
   <title>Old World Code</title>
 </head>
 <body>
@@ -131,6 +131,43 @@ about the problem and it is possible that obvious improvements exist.
 </code></pre>
         <figcaption><a href="ceval/">Read all of <code>ceval.c</code></a></figcaption>
       </figure>
+      <section class="python-example" aria-labelledby="dictionary-keys">
+        <h3 id="dictionary-keys">You can actually read the code, even if you don't speak C.</h3>
+        <div>
+          <p>For example, in <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/dictobject.c#L300-L316"><code>src/dictobject.c</code></a>, we find this:</p>
+          <pre class="source"><code class="language-c" id="dictinsert"><span class="keyword">int</span>
+<span class="function">dictinsert</span>(op, key, value)
+	object *op;
+	<span class="keyword">char</span> *key;
+	object *value;
+{
+	<span class="keyword">register</span> object *keyobj;
+	<span class="keyword">register</span> <span class="keyword">int</span> err;
+	keyobj = newstringobject(key);
+	<span class="keyword">if</span> (keyobj == <span class="literal">NULL</span>) {
+		err_nomem();
+		<span class="keyword">return</span> <span class="literal">-1</span>;
+	}
+	err = dict2insert(op, keyobj, value);
+	DECREF(keyobj);
+	<span class="keyword">return</span> err;
+}
+</code></pre>
+        </div>
+        <div>
+          <p>So we can see that <code>dict</code> keys <a href="https://github.com/old-world-code/cpython/blob/c2587c76f1b416cdbecb979e54941933246bf856/src/dictobject.c#L282-L285">could only be strings</a> back then.</p>
+          <p>Let's see if that's true.</p>
+          <pre class="source"><code class="language-python"><span class="prompt">&gt;&gt;&gt;</span> d={}
+<span class="prompt">&gt;&gt;&gt;</span> d[<span class="literal">'a'</span>]=<span class="literal">'b'</span>
+<span class="prompt">&gt;&gt;&gt;</span> d
+{'a': 'b'}
+<span class="prompt">&gt;&gt;&gt;</span> d[<span class="literal">3</span>]=<span class="literal">4</span>
+Unhandled exception: type error: illegal argument type for built-in operation
+Stack backtrace (innermost last):
+  File "&lt;stdin&gt;", line 1</code></pre>
+          <p>Beautiful.</p>
+        </div>
+      </section>
     </section>
     <section class="release" id="linux" aria-labelledby="linux-heading">
       <div class="release-banner">
